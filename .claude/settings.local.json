@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(ping:*)",
+      "Bash(Test local suggest API)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(netstat:*)",
+      "Bash(wmic process where \"ExecutablePath like ''%python%''\" list brief)",
+      "Bash(wmic process:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd:*)",
+      "Bash(cmd /c:*)",
+      "Bash(powershell \"Get-Process | Where-Object {$_ProcessName -eq ''python''} | Stop-Process -Force\")",
+      "Bash(powershell:*)",
+      "Bash(git -C:*)"
+    ]
+  }
+}

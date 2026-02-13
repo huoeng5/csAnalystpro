@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS-Analyst Pro - CS2饰品投资分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部 */
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid #333;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        /* 设置按钮 */
+        .settings-btn {
+            position: absolute;
+            top: 30px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid #444;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.3s;
+        }
+
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 设置弹窗 */
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .settings-modal.show {
+            display: flex;
+        }
+
+        .settings-content {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid #333;
+        }
+
+        .settings-content h2 {
+            font-size: 1.5rem;
+            color: #ffd700;
+            margin-bottom: 25px;
+        }
+
+        .settings-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #ffd700;
+        }
+
+        .settings-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .settings-actions button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: opacity 0.3s;
+        }
+
+        .settings-actions button:hover {
+            opacity: 0.8;
+        }
+
+        .settings-actions .save-btn {
+            background: #ffd700;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+
+        .settings-actions .cancel-btn {
+            background: #444;
+            color: #fff;
+        }
+
+        /* 搜索区域 */
+        .search-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #444;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: #ffd700;
+        }
+
+        /* 搜索建议下拉列表 */
+        .search-box {
+            position: relative;
+        }
+
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 46, 0.95);
+            border: 1px solid #444;
+            border-radius: 8px;
+            margin-top: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-suggestions.show {
+            display: block;
+        }
+
+        .search-suggestions .suggestion-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .search-suggestions .suggestion-item:hover {
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .search-suggestions .suggestion-item .item-name {
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .search-suggestions .suggestion-item .item-id {
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+
+        .search-suggestions .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-suggestions .no-results {
+            padding: 15px 20px;
+            color: #666;
+            text-align: center;
+        }
+
+        .search-suggestions .loading-suggestions {
+            padding: 15px 20px;
+            color: #888;
+            text-align: center;
+        }
+
+        .search-box button {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            background: #ffd700;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .search-box button:hover {
+            background: #ffed4a;
+        }
+
+        .suggestions {
+            margin-top: 15px;
+            text-align: left;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .suggestions span {
+            display: inline-block;
+            background: rgba(255, 215, 0, 0.1);
+            color: #ffd700;
+            padding: 5px 12px;
+            margin: 3px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .suggestions span:hover {
+            background: rgba(255, 215, 0, 0.3);
+        }
+
+        /* 搜索结果 */
+        .results-section {
+            margin: 30px 0;
+        }
+
+        .results-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #ffd700;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: transform 0.3s, background 0.3s;
+            border: 1px solid #333;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #ffd700;
+        }
+
+        .result-card .name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .result-card .tid {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* 分析详情 */
+        .detail-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            display: none;
+        }
+
+        .detail-section.active {
+            display: block;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333;
+        }
+
+        .detail-header h2 {
+            font-size: 1.8rem;
+            color: #fff;
+        }
+
+        .detail-header .back-btn {
+            background: #444;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .detail-header .back-btn:hover {
+            background: #555;
+        }
+
+        /* 最终建议 */
+        .final-verdict {
+            background: linear-gradient(135deg, rgba(74, 222, 128, 0.1), rgba(251, 191, 36, 0.1));
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .final-verdict .score {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .final-verdict .verdict {
+            font-size: 2rem;
+            margin: 10px 0;
+        }
+
+        .final-verdict .verdict.强烈推荐 { color: #4ade80; }
+        .final-verdict .verdict.买入 { color: #4ade80; }
+        .final-verdict .verdict.持有 { color: #fbbf24; }
+        .final-verdict .verdict.观望 { color: #fb923c; }
+        .final-verdict .verdict.卖出 { color: #f87171; }
+
+        /* 专家报告 - 总分析师单独行，其他五个分析师标签页切换 */
+        .expert-reports {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 总分析师卡片 - 单独一行 */
+        .head-analyst-card {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 215, 0, 0.05) 100%);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 16px;
+            padding: 25px 30px;
+            box-shadow: 0 8px 32px rgba(255, 215, 0, 0.15);
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* 其他分析师部分 */
+        .other-analysts-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 标签页容器 */
+        .tabs-container {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 标签按钮 */
+        .tab-btn {
+            flex: 1;
+            padding: 16px 12px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #888;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-btn:hover {
+            color: #e0e0e0;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: #ffd700;
+            border-bottom-color: #ffd700;
+            background: rgba(255, 215, 0, 0.05);
+        }
+
+        /* 标签图标 */
+        .tab-icon {
+            font-size: 1.3rem;
+        }
+
+        /* 标签指示器 - 活跃标签左侧 */
+        .tab-btn.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        /* 标签内容区域 */
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.3s ease;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 标签内容标题 */
+        .tab-content-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-content-icon {
+            font-size: 2rem;
+        }
+
+        .tab-content-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* 标签内容文本 */
+        .tab-content-text {
+            color: #ccc;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-size: 1rem;
+        }
+
+        /* 空报告提示 */
+        .empty-report {
+            color: #888;
+            font-style: italic;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        /* 滚动条样式 */
+        .tab-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tab-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        .tab-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.5);
+        }
+
+        /* 保留原有类名用于兼容 */
+        .expert-report,
+        .expert-header,
+        .expert-icon,
+        .expert-title,
+        .expert-content {
+            display: none;
+        }
+
+        /* 旧样式 - 隐藏 */
+        .expert-report.full-report {
+            display: none;
+        }
+
+        /* 响应式 - 标签页布局 */
+        @media (max-width: 768px) {
+            .head-analyst-card {
+                padding: 20px;
+                margin: 0;
+            }
+
+            .other-analysts-section {
+                margin: 0;
+            }
+
+            .tabs-container {
+                flex-direction: column;
+            }
+
+            .tab-btn {
+                flex: none;
+                width: 100%;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                border-left: 3px solid transparent;
+                justify-content: flex-start;
+                padding: 14px 20px;
+            }
+
+            .tab-btn.active {
+                border-bottom-color: rgba(255, 255, 255, 0.1);
+                border-left-color: #ffd700;
+            }
+
+            .tab-btn.active::before {
+                display: none;
+            }
+
+            .tab-content {
+                padding: 20px;
+                max-height: 400px;
+            }
+
+            .tab-content-header {
+                margin-bottom: 15px;
+                padding-bottom: 12px;
+            }
+
+            .tab-content-icon {
+                font-size: 1.5rem;
+            }
+
+            .tab-content-title {
+                font-size: 1.2rem;
+            }
+
+            .tab-content-text {
+                font-size: 0.95rem;
+            }
+        }
+
+        /* 移动端 - 更小屏幕 */
+        @media (max-width: 480px) {
+            .head-analyst-card {
+                padding: 15px;
+            }
+
+            .tab-content {
+                padding: 15px;
+            }
+        }
+
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .action-buttons button {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        .action-buttons button:hover {
+            opacity: 0.8;
+        }
+
+        .action-buttons .analyze-btn {
+            background: #ffd700;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+
+        .action-buttons .watchlist-btn {
+            background: #4ade80;
+            color: #1a1a2e;
+        }
+
+        .action-buttons .export-btn {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        /* 强制刷新选项 */
+        .force-refresh-option {
+            margin-top: 15px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-label span {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .checkbox-label:hover span {
+            color: #333;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+        }
+
+        /* 加载状态 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #333;
+            border-top-color: #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 提示信息 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 12px 25px;
+            border-radius: 25px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header>
+            <h1>🎯 CS-Analyst Pro</h1>
+            <p>CS2 饰品投资智能分析平台 - 5+1 专家团深度诊断</p>
+            <button class="settings-btn" onclick="openSettings()">⚙️ 设置</button>
+        </header>
+
+        <!-- 搜索区域 -->
+        <section class="search-section">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="输入饰品名称或 Template ID..." onkeyup="handleInput(event)" oninput="handleSearchInput(event)">
+                <button onclick="searchItems()">搜索</button>
+                <div class="search-suggestions" id="searchSuggestions"></div>
+            </div>
+            <div class="suggestions" id="suggestions">
+                <span onclick="quickSearch('AK-47')">AK-47</span>
+                <span onclick="quickSearch('AWP')">AWP</span>
+                <span onclick="quickSearch('M4A4')">M4A4</span>
+                <span onclick="quickSearch('巨龙')">巨龙</span>
+                <span onclick="quickSearch('二西莫夫')">二西莫夫</span>
+                <span onclick="quickSearch('印花集')">印花集</span>
+            </div>
+        </section>
+
+        <!-- 搜索结果 -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+            <h2>📋 搜索结果</h2>
+            <div class="results-grid" id="resultsGrid"></div>
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <p>没有找到匹配的饰品</p>
+            </div>
+        </section>
+
+        <!-- 加载状态 -->
+        <div class="loading" id="loading">
+">
+            <div class="loading-spinner"></div>
+            <p>正在分析中...</p>
+        </div>
+
+        <!-- 分析详情 -->
+        <section class="detail-section" id="detailSection">
+            <div class="detail-header">
+                <h2 id="detailTitle">饰品详情</h2>
+                <button class="back-btn" onclick="showResults()">← 返回搜索结果</button>
+            </div>
+
+            <div class="action-buttons">
+                <button class="analyze-btn" onclick="analyzeItem()">🔍 开始深度诊断</button>
+                <button class="watchlist-btn" onclick="addToWatchlist()">⭐ 添加收藏</button>
+                <button class="export-btn" onclick="exportReport()">📥 导出报告</button>
+            </div>
+            <div class="force-refresh-option">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="forceRefresh">
+                    <span>强制刷新（重新获取数据并分析）</span>
+                </label>
+            </div>
+
+            <div class="final-verdict" id="finalVerdict" style="display: none;">
+                <div>综合评分</div>
+                <div class="score" id="finalScore">0</div>
+                <div class="verdict" id="finalVerdictText">--</div>
+            </div>
+
+            <div class="expert-reports" id="expertReports">
+                <!-- 专家报告将在这里动态生成 -->
+            </div>
+        </section>
+    </div>
+
+    <!-- 提示信息 -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 设置弹窗 -->
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content">
+            <h2>⚙️ API 配置</h2>
+            <div class="settings-form">
+                <div class="form-group">
+                    <label>CSQAQ API Token</label>
+                    <input type="text" id="csqaqToken" placeholder="请输入 CSQAQ API Token">
+                </div>
+                <div class="form-group">
+                    <label>AI API Key</label>
+                    <input type="text" id="aiApiKey" placeholder="请输入 AI API Key">
+                </div>
+                <div class="form-group">
+                    <label>AI Base URL</label>
+                    <input type="text" id="aiBaseUrl" placeholder="https://api.deepseek.com">
+                </div>
+                <div class="form-group">
+                    <label>AI Model</label>
+                    <input type="text" id="aiModel" placeholder="deepseek-chat">
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="save-btn" onclick="saveSettings()">保存</button>
+                <button class="cancel-btn" onclick="closeSettings()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API 基础 URL
+        const API_BASE_URL = window.location.origin + '/api';
+
+        // 当前选中饰品
+        let currentItem = null;
+        let currentAnalysis = null;
+
+        // 搜索建议相关
+        let searchSuggestTimer = null;
+        const SEARCH_SUGGEST_DELAY = 200; // 延迟200ms再请求
+        const MIN_SEARCH_LENGTH = 2; // 最小输入长度
+        const suggestCache = {}; // 本地缓存
+
+        // API 请求封装
+        async function apiRequest(endpoint, options = {}) {
+            const url = `${API_BASE_URL}${endpoint}`;
+            const headers = {
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+
+            try {
+                const response = await fetch(url, {
+                    ...options,
+                    headers
+                });
+
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({ detail: response.statusText }));
+                    throw new Error(error.detail || '请求失败');
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        // 配置管理
+        const config = {
+            csqaqToken: '',
+            aiApiKey: '',
+            aiBaseUrl: 'https://api.deepseek.com',
+            aiModel: 'deepseek-chat'
+        };
+
+        // 加载配置
+        function loadConfig() {
+            const saved = localStorage.getItem('cs-analyst-config');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                Object.assign(config, parsed);
+            }
+        }
+
+        // 保存配置
+        function saveConfig() {
+            localStorage.setItem('cs-analyst-config', JSON.stringify(config));
+        }
+
+        // 打开设置
+        function openSettings() {
+            document.getElementById('csqaqToken').value = config.csqaqToken || '';
+            document.getElementById('aiApiKey').value = config.aiApiKey || '';
+            document.getElementById('aiBaseUrl').value = config.aiBaseUrl || 'https://api.deepseek.com';
+            document.getElementById('aiModel').value = config.aiModel || 'deepseek-chat';
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        // 关闭设置
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        // 保存设置
+        async function saveSettings() {
+            config.csqaqToken = document.getElementById('csqaqToken').value.trim();
+            config.aiApiKey = document.getElementById('aiApiKey').value.trim();
+            config.aiBaseUrl = document.getElementById('aiBaseUrl').value.trim();
+            config.aiModel = document.getElementById('aiModel').value.trim();
+            saveConfig();
+
+            // 发送到服务器更新配置
+            try {
+                await apiRequest('/config', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        csqaq_token: config.csqaqToken,
+                        ai_api_key: config.aiApiKey,
+                        ai_base_url: config.aiBaseUrl,
+                        ai_model: config.aiModel
+                    })
+                });
+            } catch (error) {
+                console.warn('Failed to save config to server:', error);
+            }
+
+            closeSettings();
+            showToast('配置已保存');
+        }
+
+        // 处理搜索输入事件（用于实时建议）
+        function handleSearchInput(event) {
+            const input = event.target;
+            const text = input.value.trim();
+
+            // 清除之前的定时器
+            if (searchSuggestTimer) {
+                clearTimeout(searchSuggestTimer);
+            }
+
+            const suggestionsDiv = document.getElementById('searchSuggestions');
+
+            // 如果输入为空，隐藏建议列表
+            if (!text) {
+                suggestionsDiv.classList.remove('show');
+                return;
+            }
+
+            // 如果输入的看起来像数字（template_id），不需要联想
+            if (/^\d+$/.test(text)) {
+                suggestionsDiv.classList.remove('show');
+                return;
+            }
+
+            // 最少输入2个字符才进行联想
+            if (text.length < MIN_SEARCH_LENGTH) {
+                suggestionsDiv.classList.remove('show');
+                return;
+            }
+
+            // 检查缓存
+            if (suggestCache[text]) {
+                displaySuggestions(suggestCache[text]);
+                suggestionsDiv.classList.add('show');
+                return;
+            }
+
+            // 设置设置定时器，延迟请求
+            searchSuggestTimer = setTimeout(() => {
+                fetchSearchSuggestions(text);
+            }, SEARCH_SUGGEST_DELAY);
+        }
+
+        // 获取搜索建议
+        async function fetchSearchSuggestions(text) {
+            const suggestionsDiv = document.getElementById('searchSuggestions');
+
+            // 如果输入已改变，忽略结果
+            const currentText = document.getElementById('searchInput').value.trim();
+            if (currentText !== text) {
+                return;
+            }
+
+            try {
+                suggestionsDiv.innerHTML = '<div class="loading-suggestions">搜索中...</div>';
+                suggestionsDiv.classList.add('show');
+
+                const response = await apiRequest(`/search/suggest?text=${encodeURIComponent(text)}`);
+
+                if (response.success && response.data && response.data.length > 0) {
+                    // 缓存结果
+                    suggestCache[text] = response.data;
+                    displaySuggestions(response.data);
+                } else {
+                    suggestionsDiv.innerHTML = '<div class="no-results">没有找到相关饰品</div>';
+                }
+            } catch (error) {
+                console.error('Failed to fetch suggestions:', error);
+                // 静默失败，不影响用户体验
+                suggestionsDiv.classList.remove('show');
+            }
+        }
+
+        // 显示搜索建议
+        function displaySuggestions(suggestions) {
+            const suggestionsDiv = document.getElementById('searchSuggestions');
+
+            suggestionsDiv.innerHTML = suggestions.map(item => `
+                <div class="suggestion-item" onclick="selectSuggestion('${item.id}', '${item.value.replace(/'/g, "\\'")}')">
+                    <div class="item-name">${item.value}</div>
+                    <div class="item-id">ID: ${item.id}</div>
+                </div>
+            `).join('');
+        }
+
+        // 选择建议项
+        async function selectSuggestion(id, name) {
+            document.getElementById('searchInput').value = name;
+            document.getElementById('searchSuggestions').classList.remove('show');
+
+            // 直接用 suggest 返回的 id 进入详情页
+            try {
+                await showDetail(parseInt(id));
+            } catch (error) {
+                showToast('获取饰品信息失败: ' + error.message);
+            }
+        }
+
+        // 点击页面其他地方时隐藏建议列表
+        document.addEventListener('click', function(event) {
+            const searchBox = document.querySelector('.search-box');
+            const suggestionsDiv = document.getElementById('searchSuggestions');
+
+            if (!searchBox.contains(event.target)) {
+                suggestionsDiv.classList.remove('show');
+            }
+        });
+
+        // 处理输入事件
+        function handleInput(event) {
+            if (event.key === 'Enter') {
+                searchItems();
+                // 按回车时隐藏建议列表
+                document.getElementById('searchSuggestions').classList.remove('show');
+            }
+        }
+
+        // 快速搜索
+        function quickSearch(keyword) {
+            document.getElementById('searchInput').value = keyword;
+            searchItems();
+        }
+
+        // 搜索饰品
+        async function searchItems() {
+            const keyword = document.getElementById('searchInput').value.trim();
+
+            if (!keyword) {
+                showToast('请输入搜索关键词');
+                return;
+            }
+
+            try {
+                const response = await apiRequest(`/search?keyword=${encodeURIComponent(keyword)}&limit=20`);
+                displayResults(response.data.items);
+            } catch (error) {
+                showToast('搜索失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 显示搜索结果
+        function displayResults(results) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsGrid = document.getElementById('resultsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            resultsSection.style.display = 'block';
+            document.getElementById('detailSection').classList.remove('active');
+
+            if (results.length === 0) {
+                resultsGrid.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            resultsGrid.style.display = 'grid';
+            emptyState.style.display = 'none';
+
+            resultsGrid.innerHTML = results.map(item => `
+                <div class="result-card" onclick="showDetail(${item.template_id})">
+                    <div class="name">${item.name}</div>
+                    <div class="tid">ID: ${item.template_id}</div>
+                </div>
+            `).join('');
+        }
+
+        // 显示详情
+        async function showDetail(id) {
+            try {
+                const response = await apiRequest(`/item/${id}`);
+                currentItem = response.data;
+
+                document.getElementById('detailTitle').textContent = currentItem.name;
+                document.getElementById('finalVerdict').style.display = 'none';
+                document.getElementById('expertReports').innerHTML = '';
+
+                document.getElementById('detailSection').classList.add('active');
+
+                // 如果有缓存的分析结果，显示出来
+                if (currentItem.score !== undefined) {
+                    document.getElementById('finalVerdict').style.display = 'block';
+                    document.getElementById('finalScore').textContent = currentItem.score;
+                    document.getElementById('finalVerdictText').textContent = currentItem.verdict || '--';
+                }
+            } catch (error) {
+                showToast('获取饰品信息失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 返回搜索结果
+        function showResults() {
+            document.getElementById('detailSection').classList.remove('active');
+        }
+
+        // 简单的 Markdown 转 HTML
+        function markdownToHtml(markdown) {
+            let html = markdown;
+
+            // 处理代码块
+            html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+
+            // 处理行内代码
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // 处理标题
+            html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+            // 处理粗体
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+            // 处理列表 - 先将连续的列表项包裹在 ul 中
+            const lines = html.split('\n');
+            let result = [];
+            let inList = false;
+
+            for (let line of lines) {
+                if (line.match(/^- (.+)$/)) {
+                    if (!inList) {
+                        result.push('<ul>');
+                        inList = true;
+                    }
+                    result.push(`<li>${line.replace(/^- /, '')}</li>`);
+                } else {
+                    if (inList) {
+                        result.push('</ul>');
+                        inList = false;
+                    }
+                    result.push(line);
+                }
+            }
+
+            if (inList) {
+                result.push('</ul>');
+            }
+
+            html = result.join('<br>');
+
+            // 清理多余的换行
+            html = html.replace(/<br>\s*<ul>/g, '<ul>');
+            html = html.replace(/<\/ul>\s*<br>/g, '</ul>');
+            html = html.replace(/<br>\s*<h[123]>/g, '<br><br><h$2>');
+            html = html.replace(/<\/h[123]>\s*<br>/g, '</h$2><br>');
+
+            return html;
+        }
+
+        // 分析饰品
+        async function analyzeItem() {
+            if (!currentItem) {
+                showToast('请先选择饰品');
+                return;
+            }
+
+            // 显示加载状态
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const forceRefresh = document.getElementById('forceRefresh').checked;
+                const response = await apiRequest('/analyze', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        template_id: currentItem.template_id,
+                        force_refresh: forceRefresh
+                    })
+                });
+
+                document.getElementById('loading').classList.remove('active');
+                currentAnalysis = response.data;
+
+                // 显示最终建议
+                if (currentAnalysis.overall_score !== undefined && currentAnalysis.overall_score !== null) {
+                    document.getElementById('finalVerdict').style.display = 'block';
+                    document.getElementById('finalScore').textContent = currentAnalysis.overall_score;
+                    document.getElementById('finalVerdictText').textContent = currentAnalysis.verdict || '--';
+                }
+
+                // 显示完整分析报告 - 总分析师单独一行，其他五个分析师标签页切换
+                if (currentAnalysis.analyst_reports) {
+                    const expertReportsDiv = document.getElementById('expertReports');
+                    const analystNames = {
+                        macro: '宏观市场分析师',
+                        wear: '单一饰品分析师',
+                        category: '品类分析师',
+                        supply_demand: '供需关系分析师',
+                        lease: '租赁分析师',
+                        head: '总分析师（最终建议）'
+                    };
+                    const analystIcons = {
+                        macro: '📈',
+                        wear: '🎯',
+                        category: '📊',
+                        supply_demand: '⚖️',
+                        lease: '🔑',
+                        head: '🎯'
+                    };
+
+                    // 调试：打印所有分析师报告
+                    console.log('[DEBUG] analyst_reports:', currentAnalysis.analyst_reports);
+                    for (const [key, value] of Object.entries(currentAnalysis.analyst_reports)) {
+                        console.log(`[DEBUG] ${key}:`, value ? `length=${value.length}, content="${value.substring(0, 100)}..."` : 'empty/null');
+                    }
+
+                    // 过滤有效报告（允许空字符串显示"暂无数据"提示）
+                    const analystKeys = Object.keys(currentAnalysis.analyst_reports).filter(
+                        key => {
+                            const report = currentAnalysis.analyst_reports[key];
+                            // 保留所有存在的报告，即使是空字符串
+                            return report !== undefined && report !== null;
+                        }
+                    );
+
+                    // 分离总分析师和其他分析师
+                    const headReport = currentAnalysis.analyst_reports['head'];
+                    const otherAnalysts = analystKeys.filter(key => key !== 'head');
+
+                    // 构建 HTML
+                    let html = '';
+
+                    // 1. 总分析师单独一行
+                    if (headReport && headReport.trim()) {
+                        html += `
+                            <div class="head-analyst-card">
+                                <div class="tab-content-header">
+                                    <span class="tab-content-icon">${analystIcons['head']}</span>
+                                    <span class="tab-content-title">${analystNames['head']}</span>
+                                </div>
+                                <div class="tab-content-text">${markdownToHtml(headReport)}</div>
+                            </div>
+                        `;
+                    }
+
+                    // 2. 其他五个分析师标签页切换
+                    if (otherAnalysts.length > 0) {
+                        html += '<div class="other-analysts-section">';
+                        html += '<div class="tabs-container">';
+
+                        otherAnalysts.forEach((key, index) => {
+                            const isActive = index === 0 ? 'active' : '';
+                            const name = analystNames[key] || key;
+                            const icon = analystIcons[key] || '📋';
+
+                            html += `
+                                <button class="tab-btn ${isActive}" data-tab="${key}" onclick="switchTab('${key}')">
+                                    <span class="tab-icon">${icon}</span>
+                                    <span>${name}</span>
+                                </button>
+                            `;
+                        });
+
+                        html += '</div>';
+
+                        // 内容区域
+                        otherAnalysts.forEach((key, index) => {
+                            const isActive = index === 0 ? 'active' : '';
+                            const report = currentAnalysis.analyst_reports[key];
+                            const name = analystNames[key] || key;
+                            const icon = analystIcons[key] || '📋';
+
+                            // 如果报告为空，显示提示
+                            let contentHtml = '';
+                            if (!report || !report.trim()) {
+                                contentHtml = '<p class="empty-report">该分析师报告暂无数据，请尝试强制刷新。</p>';
+                            } else {
+                                contentHtml = markdownToHtml(report);
+                            }
+
+                            html += `
+                                <div class="tab-content ${isActive}" id="tab-content-${key}">
+                                    <div class="tab-content-header">
+                                        <span class="tab-content-icon">${icon}</span>
+                                        <span class="tab-content-title">${name}</span>
+                                    </div>
+                                    <div class="tab-content-text">${contentHtml}</div>
+                                </div>
+                            `;
+                        });
+
+                        html += '</div>';
+                    }
+
+                    expertReportsDiv.innerHTML = html || '<p>暂无分析报告</p>';
+                }
+
+                showToast('分析完成');
+            } catch (error) {
+                document.getElementById('loading').classList.remove('active');
+                showToast('分析失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 添加到收藏
+        async function addToWatchlist() {
+            if (!currentItem) {
+                showToast('请先选择饰品');
+                return;
+            }
+
+            try {
+                const checkResponse = await apiRequest(`/watchlist/check/${currentItem.template_id}`);
+                if (checkResponse.data.in_watchlist) {
+                    showToast('已在收藏列表中');
+                    return;
+                }
+
+                await apiRequest('/watchlist/add', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        template_id: currentItem.template_id
+                    })
+                });
+
+                showToast('已添加到收藏');
+            } catch (error) {
+                showToast('添加收藏失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 切换标签页
+        function switchTab(tabKey) {
+            // 移除所有标签的激活状态
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 隐藏所有内容区域
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // 激活当前标签
+            const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
+            }
+
+            // 显示对应内容
+            const activeContent = document.getElementById(`tab-content-${tabKey}`);
+            if (activeContent) {
+                activeContent.classList.add('active');
+            }
+        }
+
+        // 导出报告
+        function exportReport() {
+            if (!currentAnalysis) {
+                showToast('请先执行分析');
+                return;
+            }
+
+            const report = `# CS-Analyst Pro 分析报告
+
+## 饰品信息
+- 名称: ${currentItem.name}
+- Template ID: ${currentItem.template_id}
+- 综合评分: ${currentAnalysis.overall_score || 'N/A'}分
+- 投资建议: ${currentAnalysis.verdict || 'N/A'}
+
+## 完整分析报告
+
+${currentAnalysis.full_markdown || '暂无报告内容'}
+
+---
+生成时间: ${new Date().toLocaleString()}
+`;
+
+            // 创建下载链接
+            const blob = new Blob([report], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analysis_${currentItem.template_id}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('报告已导出');
+        }
+
+        // 显示提示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig();
+            console.log('CS-Analyst Pro 已连接 API');
+        });
+    </script>
+</body>
+</html>

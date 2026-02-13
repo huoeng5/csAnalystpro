@@ -1,0 +1,12 @@
+# CS-Analyst Pro 依赖
+
+# Web 框架
+streamlit>=1.28.0
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# 数据处理
+requests>=2.31.0
+pydantic>=2.5.0
+
+# 数据库（SQLite 是内置的，无需安装）
