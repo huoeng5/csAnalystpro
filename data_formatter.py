@@ -21,74 +21,45 @@ class DataFormatter:
         Returns:
             自然语言描述的宏观数据
         """
-        print(f"\n[DEBUG] ========== DataFormatter.format_macro_data 开始 ==========")
-
         if not json_data or "data" not in json_data:
-            print(f"[DEBUG] json_data is None or missing 'data' key")
-            print(f"[DEBUG] json_data: {json_data}")
             return "暂无市场宏观数据"
 
         data = json_data["data"]
         parts = []
 
         # 饰品综合指数
-        print(f"[DEBUG] 检查 sub_index_data...")
-        print(f"[DEBUG]   sub_index_data type: {type(data.get('sub_index_data'))}")
         if "sub_index_data" in data and isinstance(data["sub_index_data"], list):
             sub_index = data["sub_index_data"]
-            print(f"[DEBUG]   sub_index_data length: {len(sub_index)}")
-            print(f"[DEBUG]   sub_index_data content: {sub_index[:3]}...")  # Print first 3 items
             # 查找 id=1 的指数数据
             index_info = next((item for item in sub_index if item.get("id") == 1), None)
-            print(f"[DEBUG]   index_info with id=1: {index_info}")
             if index_info:
                 # API returns 'market_index' not 'index_value'
                 index_value = index_info.get("market_index", index_info.get("index_value", 0))
                 chg_rate = index_info.get("chg_rate", 0)
                 chg_text = f"+{chg_rate:.2f}%" if chg_rate > 0 else f"{chg_rate:.2f}%"
                 parts.append(f"当前饰品大盘指数：{index_value}，日涨跌幅{chg_text}")
-                print(f"[DEBUG]   添加指数数据: {parts[-1]}")
-            else:
-                print(f"[DEBUG]   未找到 id=1 的指数数据")
 
         # 市场情绪
-        print(f"[DEBUG] 检查 greedy_status...")
         greedy_status = data.get("greedy_status")
-        print(f"[DEBUG]   greedy_status: {greedy_status}")
         if greedy_status:
             level = greedy_status.get("level", "unknown")
             label = greedy_status.get("label", "未知")
             level_cn = {"high": "活跃", "low": "恐慌", "medium": "平稳"}.get(level, level)
             parts.append(f"市场情绪等级：{label} ({level_cn})")
-            print(f"[DEBUG]   添加情绪数据: {parts[-1]}")
-        else:
-            print(f"[DEBUG]   greedy_status 为空或不存在")
 
         # 在线人数
-        print(f"[DEBUG] 检查 online_number...")
         online_data = data.get("online_number")
-        print(f"[DEBUG]   online_number: {online_data}")
         if online_data:
             # API returns 'current_number' and 'today_peak' (not 'current' and 'peak')
             # API values are in units (not 10k units), so divide by 10000
             current = online_data.get("current_number", online_data.get("current", 0)) / 10000
             peak = online_data.get("today_peak", online_data.get("peak", 0)) / 10000
             parts.append(f"今日在线人数：{current:.1f}万，峰值：{peak:.1f}万")
-            print(f"[DEBUG]   添加在线人数数据: {parts[-1]}")
-        else:
-            print(f"[DEBUG]   online_number 为空或不存在")
-
-        print(f"[DEBUG] parts 列表: {parts}")
-        print(f"[DEBUG] parts 数量: {len(parts)}")
 
         if not parts:
-            print(f"[DEBUG] 没有提取到任何有效数据")
             return "暂无有效市场宏观数据"
 
-        result = "，".join(parts) + "。"
-        print(f"[DEBUG] 格式化结果: {result}")
-        print(f"[DEBUG] ========== DataFormatter.format_macro_data 结束 ==========")
-        return result
+        return "，".join(parts) + "。"
 
     # ==================== 单品数据格式化 ====================
     @staticmethod
@@ -102,40 +73,13 @@ class DataFormatter:
         Returns:
             自然语言描述的单品数据
         """
-        print(f"\n[DEBUG] ========== DataFormatter.format_wear_data ==========")
-        print(f"[DEBUG] json_data is None: {json_data is None}")
-        if json_data:
-            print(f"[DEBUG] has 'data' key: {'data' in json_data}")
-
         if not json_data or "data" not in json_data:
-            print(f"[DEBUG] Returning '暂无单品数据'")
-            print(f"[DEBUG] ==========================================")
             return "暂无单品数据"
 
         # API 返回的数据结构是 data.goods_info
         data = json_data["data"]
         if "goods_info" in data:
             data = data["goods_info"]
-            print(f"[DEBUG] Using goods_info nested data")
-        else:
-            print(f"[DEBUG] No goods_info found, using data directly")
-        # 检查关键字段是否存在
-        key_fields = ['name', 'sell_price_rate_1', 'sell_price_rate_7', 'sell_price_rate_30', 'turnover_number', 'buff_sell_num', 'buff_buy_num']
-        print(f"[DEBUG] 检查关键字段:")
-        for field in key_fields:
-            exists = field in data
-            value_preview = None
-            if exists:
-                val = data[field]
-                if isinstance(val, (int, float)):
-                    value_preview = val
-                elif isinstance(val, str):
-                    # 避免打印emoji
-                    import re
-                    value_preview = re.sub(r'[^\x00-\x7F]+', '[EMOJI]', val[:50])
-                else:
-                    value_preview = str(type(val))
-            print(f"[DEBUG]   {field}: {'exists' if exists else 'MISSING'}, value={value_preview}")
 
         parts = []
 
@@ -201,11 +145,7 @@ class DataFormatter:
         Returns:
             自然语言描述的品类数据
         """
-        print(f"\n[DEBUG] ========== DataFormatter.format_category_data ==========")
-        print(f"[DEBUG] item_type: {item_type}")
-
         if not json_data or "data" not in json_data:
-            print(f"[DEBUG] json_data is None or missing 'data' key")
             return f"暂无【{item_type}】板块数据"
 
         data = json_data["data"]
@@ -215,20 +155,12 @@ class DataFormatter:
 
         # 查找对应品类的数据
         chg_type_data = data.get("chg_type_data", [])
-        print(f"[DEBUG] chg_type_data type: {type(chg_type_data)}")
-        print(f"[DEBUG] chg_type_data length: {len(chg_type_data) if isinstance(chg_type_data, list) else 'N/A'}")
 
         if isinstance(chg_type_data, list):
-            # 打印所有品类名称，用于调试
-            all_types = [item.get("type") for item in chg_type_data if isinstance(item, dict)]
-            print(f"[DEBUG] 所有品类: {all_types}")
-
             category_info = next(
                 (item for item in chg_type_data if item.get("type") == item_type),
                 None
             )
-
-            print(f"[DEBUG] 找到的品类信息: {category_info}")
 
             if category_info:
                 # 7日涨跌
@@ -255,17 +187,11 @@ class DataFormatter:
 
                 # 板块排名分析（可选）
                 # 可以根据总市值或涨跌幅判断板块强弱
-        else:
-            print(f"[DEBUG] chg_type_data 不是列表")
 
         if len(parts) <= 1:  # 只有第一句"该饰品属于..."，说明没有获取到有效数据
-            print(f"[DEBUG] 没有提取到有效品类数据")
             return f"暂无【{item_type}】板块数据"
 
-        result = "，".join(parts) + "。"
-        print(f"[DEBUG] 格式化结果: {result}")
-        print(f"[DEBUG] =====================================")
-        return result
+        return "，".join(parts) + "。"
 
     # ==================== 供需数据格式化 ====================
     @staticmethod
@@ -294,14 +220,12 @@ class DataFormatter:
         Returns:
             自然语言描述的供需数据
         """
-        print(f"\n[DEBUG] ========== DataFormatter.format_supply_demand_data ==========")
         parts = []
 
         # ========== 1. 库存分析 (来自 statistic.md) ==========
         if statistic_data and "data" in statistic_data:
             # API 返回的 data 直接就是数组，每个元素有 statistic 和 created_at 字段
             statistic_list = statistic_data["data"]
-            print(f"[DEBUG] statistic_data 长度: {len(statistic_list) if isinstance(statistic_list, list) else 0}")
 
             if isinstance(statistic_list, list) and len(statistic_list) >= 2:
                 # 取首尾数据计算库存变化率
@@ -351,11 +275,11 @@ class DataFormatter:
             diff_rate = (diff / yyyp_sell_price) * 100 if yyyp_sell_price > 0 else 0
 
             if diff > 0:
-                parts.append(f"当前BUFF售价(¥{buff_sell_price:.2f})比悠悠有品(¥{yyyp_sell_price:.2f})高{diff_rate:.1f}%，存在跨平台套利空间")
+                parts.append(f"当前BUFF售价({buff_sell_price:.2f}元)比悠悠有品({yyyp_sell_price:.2f}元)高{diff_rate:.1f}%，存在跨平台套利空间")
             elif diff < 0:
-                parts.append(f"当前BUFF售价(¥{buff_sell_price:.2f})比悠悠有品(¥{yyyp_sell_price:.2f})低{abs(diff_rate):.1f}%，BUFF价格更具竞争力")
+                parts.append(f"当前BUFF售价({buff_sell_price:.2f}元)比悠悠有品({yyyp_sell_price:.2f}元)低{abs(diff_rate):.1f}%，BUFF价格更具竞争力")
             else:
-                parts.append(f"两平台价格持平，均为¥{buff_sell_price:.2f}，价差为零")
+                parts.append(f"两平台价格持平，均为{buff_sell_price:.2f}元，价差为零")
 
         # ========== 3. 平台供需比分析 (来自 chart.md) ==========
         buff_sell_num = None
@@ -423,9 +347,6 @@ class DataFormatter:
                     elif avg_turnover < 10:
                         parts.append("成交清淡，流动性较差，可能影响变现速度")
 
-        print(f"[DEBUG] 格式化结果: {parts}")
-        print(f"[DEBUG] =====================================")
-
         if not parts:
             return "暂无供需数据"
 
@@ -463,11 +384,7 @@ class DataFormatter:
         Returns:
             自然语言描述的租赁数据
         """
-        print(f"\n[DEBUG] ========== DataFormatter.format_lease_data ==========")
-        print(f"[DEBUG] lease_data: {lease_data}")
-
         if not lease_data:
-            print(f"[DEBUG] lease_data is None or empty")
             return "暂无租赁数据"
 
         parts = []
@@ -499,14 +416,14 @@ class DataFormatter:
         long_lease_price = basic_data.get("yyyp_long_lease_price")
 
         if short_lease_price is not None:
-            parts.append(f"当前短租日租金¥{short_lease_price:.2f}")
+            parts.append(f"当前短租日租金{short_lease_price:.2f}元")
         if long_lease_price is not None:
-            parts.append(f"当前长租日租金¥{long_lease_price:.2f}")
+            parts.append(f"当前长租日租金{long_lease_price:.2f}元")
 
         # ========== 3. 过户价 (来自 good.md) ==========
         transfer_price = basic_data.get("yyyp_transfer_price")
         if transfer_price:
-            parts.append(f"悠悠有品租赁过户底价：¥{transfer_price:.2f}")
+            parts.append(f"悠悠有品租赁过户底价：{transfer_price:.2f}元")
 
         # ========== 4. 在租数量趋势 (来自 chart.md) ==========
         lease_num_history = trend_data.get("lease_num_history")
@@ -544,13 +461,10 @@ class DataFormatter:
                     elif end_avg < start_avg * 0.95:
                         parts.append("收益率呈下降趋势，需关注市场变化")
 
-        print(f"[DEBUG] 格式化结果: {parts}")
-        print(f"[DEBUG] =====================================")
-
         if not parts:
             return "暂无有效租赁数据"
 
-        return ".join(parts)".join(parts) + "。"
+        return "，".join(parts) + "。"
 
 
     # ==================== 综合格式化 ====================

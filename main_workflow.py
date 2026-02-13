@@ -66,25 +66,6 @@ class CSAnalystWorkflow:
             fetch_func=self.client.fetch_current_data
         )
 
-        # [DEBUG] 打印原始宏观数据结构
-        print(f"\n[DEBUG] ========== 宏观数据原始结构 ==========")
-        if macro_data:
-            print(f"[DEBUG] macro_data type: {type(macro_data)}")
-            print(f"[DEBUG] macro_data keys: {list(macro_data.keys()) if isinstance(macro_data, dict) else 'N/A'}")
-            if "data" in macro_data:
-                data_content = macro_data["data"]
-                print(f"[DEBUG] data keys: {list(data_content.keys()) if isinstance(data_content, dict) else 'N/A'}")
-                # 打印关键字段
-                print(f"[DEBUG] sub_index_data: {data_content.get('sub_index_data', 'MISSING')}")
-                print(f"[DEBUG] greedy_status: {data_content.get('greedy_status', 'MISSING')}")
-                print(f"[DEBUG] online_number: {data_content.get('online_number', 'MISSING')}")
-                print(f"[DEBUG] chg_type_data: {data_content.get('chg_type_data', 'MISSING')}")
-            else:
-                print(f"[DEBUG] 宏观数据中没有 'data' 字段")
-        else:
-            print(f"[DEBUG] macro_data is None or empty")
-        print(f"[DEBUG] =====================================")
-
         # 获取单品信息
         item_info = self.fetch_with_cache(
             template_id=template_id,
@@ -185,9 +166,6 @@ class CSAnalystWorkflow:
 
         # 格式化宏观数据并打印
         result["macro"] = self.formatter.format_macro_data(macro_data)
-        print(f"\n[DEBUG] ========== 格式化结果 ==========")
-        print(f"[DEBUG] formatted macro_data: {result['macro']}")
-        print(f"[DEBUG] ===============================")
         result["wear"] = self.formatter.format_wear_data(item_info)
         result["category"] = self.formatter.format_category_data(macro_data, item_type)
         result["supply_demand"] = self.formatter.format_supply_demand_data(

@@ -67,6 +67,10 @@ def init_session_state():
         st.session_state.analysis_result = None
     if "show_analysts" not in st.session_state:
         st.session_state.show_analysts = {}
+    if "show_market_popup" not in st.session_state:
+        st.session_state.show_market_popup = False
+    if "formatted_market_data" not in st.session_state:
+        st.session_state.formatted_market_data = None
 
 
 init_session_state()
@@ -529,15 +533,12 @@ def render_detail_page():
     st.markdown("---")
 
     # 选项卡
-    tab1, tab2, tab3 = st.tabs(["📊 深度诊断", "📈 市场数据", "📜 历史记录"])
+    tab1, tab2 = st.tabs(["📊 深度诊断", "📜 历史记录"])
 
     with tab1:
         render_analysis_tab(template_id, latest_report)
 
     with tab2:
-        render_market_data_tab(template_id)
-
-    with tab3:
         render_history_tab(template_id)
 
 
@@ -545,8 +546,8 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
     """渲染分析选项卡"""
     st.markdown("#### 🤖 AI 专家团队深度诊断")
 
-    # 分析按钮
-    col1, col2 = st.columns([2.5, 1])
+    # 分析按钮行
+    col1, col2 = st.columns([3, 1])
     with col1:
         analyze_button = st.button(
             "🔍 开始深度诊断",
@@ -578,9 +579,19 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
         with st.spinner("AI 专家团队正在会诊..."):
             try:
                 workflow = full_workflow.get_full_workflow()
+                # 先获取格式化数据并保存到 session_state
+                data_workflow = main_workflow.get_workflow()
+                formatted_data = data_workflow.get_formatted_data(template_id)
+                st.session_state.formatted_market_data = formatted_data
+
+                # 执行分析
                 result = workflow.analyze_by_template_id(template_id)
                 st.session_state.analysis_result = result
+
+                # 显示分析完成提示
+                st.balloons()
                 st.success("✅ 分析完成！")
+
             except Exception as e:
                 st.error(f"分析失败: {str(e)}")
 
@@ -603,6 +614,24 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
         render_final_verdict(analysis_result)
 
         st.markdown("---")
+
+        # 市场数据折叠面板
+        if st.session_state.formatted_market_data:
+            with st.expander("📊 原始市场数据", expanded=False):
+                formatted_data = st.session_state.formatted_market_data
+                data_cols = st.columns(2)
+                with data_cols[0]:
+                    st.markdown("**🌍 宏观数据**")
+                    st.caption(formatted_data.get("macro", "暂无数据"))
+                    st.markdown("**🎯 单品数据**")
+                    st.caption(formatted_data.get("wear", "暂无数据"))
+                    st.markdown("**📦 品类数据**")
+                    st.caption(formatted_data.get("category", "暂无数据"))
+                with data_cols[1]:
+                    st.markdown("**⚖️ 供需数据**")
+                    st.caption(formatted_data.get("supply_demand", "暂无数据"))
+                    st.markdown("**💰 租赁数据**")
+                    st.caption(formatted_data.get("lease", "暂无数据"))
 
         # 专家报告折叠面板
         st.markdown("#### 📋 专家团队报告")
@@ -726,8 +755,18 @@ def render_history_tab(template_id: int):
         return
 
     for report in history:
+        item_name = report.get('item_name', '') or get_item_name(template_id)
+        created_at = report.get('created_at', '未知时间')
+        if created_at and 'T' in created_at:
+            # 格式化时间显示
+            try:
+                dt = datetime.fromisoformat(created_at)
+                created_at = dt.strftime('%Y-%m-%d %H:%M')
+            except:
+                pass
+
         with st.expander(
-            f"📅 {report.get('created_at', '未知时间')} - "
+            f"📅 {created_at} | {item_name} | "
             f"{report.get('verdict', '未知')} ({report.get('score', 0)}/100)"
         ):
             st.markdown(report.get('full_markdown', ''))

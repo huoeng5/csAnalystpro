@@ -33,12 +33,7 @@ class AnalystAgent:
         base_url = config.LLM_BASE_URL
         model = config.LLM_MODEL
 
-        print(f"[DEBUG] LLM 配置 - API Key: {'***' if api_key and api_key != 'your_llm_api_key_here' else '未配置'}")
-        print(f"[DEBUG] LLM 配置 - Base URL: {base_url}")
-        print(f"[DEBUG] LLM 配置 - Model: {model}")
-
         if api_key == "your_llm_api_key_here" or not api_key:
-            print("[ERROR] LLM_API_KEY 未配置，返回模拟回复")
             return "【模拟回复】请配置 LLM_API_KEY 后使用"
 
         headers = {
@@ -62,33 +57,19 @@ class AnalystAgent:
         if not url.endswith("/chat/completions"):
             url = url.rstrip("/") + "/chat/completions"
 
-        print(f"[DEBUG] LLM 请求 URL: {url}")
-        print(f"[DEBUG] LLM 请求超时: {config.REQUEST_TIMEOUT} 秒")
-
         try:
             response = requests.post(url, headers=headers, json=payload, timeout=config.REQUEST_TIMEOUT)
-            print(f"[DEBUG] LLM 响应状态码: {response.status_code}")
-
             response.raise_for_status()
 
             result = response.json()
             content = result["choices"][0]["message"]["content"]
-            print(f"[DEBUG] LLM 返回内容长度: {len(content)} 字符")
-            print(f"[DEBUG] LLM 返回内容预览: {content[:100]}...")
             return content
 
         except requests.exceptions.Timeout as e:
-            print(f"[ERROR] LLM 请求超时: {str(e)}")
             return f"【调用失败】请求超时: {str(e)}"
         except requests.exceptions.HTTPError as e:
-            print(f"[ERROR] LLM HTTP 错误: {str(e)}")
-            error_response = e.response.text if e.response else "无响应"
-            print(f"[ERROR] LLM 错误响应: {error_response}")
             return f"【调用失败】HTTP 错误: {str(e)}"
         except Exception as e:
-            print(f"[ERROR] LLM 调用异常: {str(e)}")
-            import traceback
-            print(f"[ERROR] 详细堆栈: {traceback.format_exc()}")
             return f"【调用失败】{str(e)}"
 
 
@@ -105,22 +86,7 @@ class MacroAnalyst(AnalystAgent):
         Returns:
             分析报告
         """
-        # [DEBUG] 打印接收到的宏观数据
-        print(f"\n[DEBUG] ========== MacroAnalyst 接收数据 ==========")
-        print(f"[DEBUG] macro_data type: {type(macro_data)}")
-        print(f"[DEBUG] macro_data length: {len(macro_data)} 字符")
-        # 避免打印包含emoji的原始数据，只打印基本信息
-        print(f"[DEBUG] macro_data content preview: {macro_data[:100]}...")
-        print(f"[DEBUG] ===========================================")
-
         prompt = prompts.get_macro_prompt(macro_data)
-
-        # [DEBUG] 打印生成的 prompt
-        print(f"\n[DEBUG] ========== MacroAnalyst Prompt ==========")
-        print(f"[DEBUG] prompt length: {len(prompt)} 字符")
-        print(f"[DEBUG] prompt preview (first 200 chars): {prompt[:200]}...")
-        print(f"[DEBUG] ===========================================")
-
         return self.call_llm(prompt)
 
 
@@ -137,14 +103,6 @@ class WearAnalyst(AnalystAgent):
         Returns:
             分析报告
         """
-        print(f"\n[DEBUG] ========== WearAnalyst.analyze ==========")
-        print(f"[DEBUG] wear_data 长度: {len(wear_data)} 字符")
-        # 避免打印包含emoji的内容
-        import re
-        safe_preview = re.sub(r'[^\x00-\x7F]+', '[EMOJI]', wear_data[:150] if wear_data else 'None')
-        print(f"[DEBUG] wear_data 预览: {safe_preview}...")
-        print(f"[DEBUG] =========================================")
-
         prompt = prompts.get_wear_prompt(wear_data)
         return self.call_llm(prompt)
 
@@ -271,30 +229,12 @@ class AnalystTeam:
         """
         reports = {}
 
-        # [DEBUG] 打印传入的格式化数据
-        print(f"\n[DEBUG] ========== AnalystTeam.analyze_item ==========")
-        print(f"[DEBUG] formatted_data keys: {list(formatted_data.keys())}")
-        for key, value in formatted_data.items():
-            # 避免打印包含emoji的内容
-            safe_preview = value[:80] if value else 'None'
-            # 替换emoji字符
-            import re
-            safe_preview = re.sub(r'[^\x00-\x7F]+', '[EMOJI]', safe_preview)
-            print(f"[DEBUG]   {key}: length={len(value) if value else 0}, preview={safe_preview}...")
-        print(f"[DEBUG] =============================================")
-
         # 并行调用各个分析师（按顺序执行以便观察进度）
         reports["macro"] = self.macro.analyze(formatted_data.get("macro", ""))
         reports["wear"] = self.wear.analyze(formatted_data.get("wear", ""))
         reports["category"] = self.category.analyze(formatted_data.get("category", ""))
         reports["supply_demand"] = self.supply_demand.analyze(formatted_data.get("supply_demand", ""))
         reports["lease"] = self.lease.analyze(formatted_data.get("lease", ""))
-
-        # [DEBUG] 打印各分析师报告长度
-        print(f"\n[DEBUG] ========== AnalystTeam 报告结果 ==========")
-        for key, value in reports.items():
-            print(f"[DEBUG]   {key}: length={len(value) if value else 0}")
-        print(f"[DEBUG] ===========================================")
 
         # 总分析师综合
         reports["head"] = self.head.analyze(
@@ -377,7 +317,7 @@ if __name__ == "__main__":
         "wear": "饰品名称：★ M9 Bayonet | 巨龙传说 (略有磨损)，涨跌幅：1日+0.5%, 7日+2.3%, 30日-12.0%，**[价格下行]**：30日跌幅超过10%，存在价格下行风险，近期成交量：15件，BUFF平台：在售89件，求购12件，供需比7.4:1，卖压较重，流动性评分中等。",
         "category": "该饰品属于【匕首】板块，板块7日整体上涨+0.07%，资金呈现净流入状态，该品类总市值：257248.19万元。",
         "supply_demand": "180天内存世量从1500件变至1800件(+20.0%)，**[风险警告]**：库存增长率超过15%，存在严重通胀风险。",
-        "lease": "短租年化收益率2.48%，长租年化收益率6.00%，(高收益)，过去90天在租数量呈上升趋势，租赁需求旺盛，建议过户价：¥1250。"
+        "lease": "短租年化收益率2.48%，长租年化收益率6.00%，(高收益)，过去90天在租数量呈上升趋势，租赁需求旺盛，建议过户价：1250元。"
     }
 
     # 创建团队

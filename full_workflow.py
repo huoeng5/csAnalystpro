@@ -71,19 +71,6 @@ class FullAnalysisWorkflow:
 
         # 2. 调用分析师团队
         try:
-            # [DEBUG] 打印格式化数据，检查 wear 数据
-            print(f"\n[DEBUG] ========== 格式化数据检查 ==========")
-            for key, value in formatted_data.items():
-                # 避免打印包含emoji的内容，替换为占位符
-                import re
-                if value:
-                    # 替换emoji字符
-                    safe_preview = re.sub(r'[^\x00-\x7F]+', '[EMOJI]', value[:100])
-                else:
-                    safe_preview = 'None'
-                print(f"[DEBUG] {key}: length={len(value) if value else 0}, content={safe_preview}...")
-            print(f"[DEBUG] =====================================")
-
             reports = self.analyst_team.analyze_item(formatted_data)
         except Exception as e:
             print(f"[ERROR] 分析师团队调用失败: {str(e)}")
@@ -98,12 +85,6 @@ class FullAnalysisWorkflow:
                 "lease": f"【调用失败】{str(e)}",
                 "head": f"【调用失败】{str(e)}"
             }
-
-        # 打印各分析师报告预览
-        print(f"\n[DEBUG] 分析师报告预览:")
-        for key, value in reports.items():
-            preview = value[:150] if value else "空"
-            print(f"  - {key}: {preview}...")
 
         print("\n  [OK] 宏观分析师完成")
         print("  [OK] 单品分析师完成")
@@ -123,7 +104,13 @@ class FullAnalysisWorkflow:
         print(f"  [OK] 综合评分：{score}/100")
         print(f"  [OK] 投资建议：{verdict}")
 
-        # 5. 保存到数据库
+        # 5. 确保饰品名称保存到数据库
+        if item_name and item_name != "未知饰品":
+            existing = self.db.get_item(template_id)
+            if not existing or not existing.get("name"):
+                self.db.upsert_item(template_id=template_id, name=item_name)
+
+        # 6. 保存分析报告到数据库
         self.db.save_report(
             template_id=template_id,
             score=score,

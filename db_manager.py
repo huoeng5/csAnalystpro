@@ -363,9 +363,11 @@ class DBManager:
         with self._get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT * FROM analysis_reports
-                WHERE template_id = ?
-                ORDER BY created_at DESC
+                SELECT r.*, i.name as item_name
+                FROM analysis_reports r
+                LEFT JOIN items_index i ON r.template_id = i.template_id
+                WHERE r.template_id = ?
+                ORDER BY r.created_at DESC
                 LIMIT ?
             """, (template_id, limit))
             return [dict(row) for row in cursor.fetchall()]
