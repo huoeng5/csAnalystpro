@@ -322,7 +322,7 @@ def render_search_page():
 
     # 搜索输入
     st.markdown("### 🔍 饰品搜索")
-    st.markdown("输入饰品名称关键词进行搜索，或直接输入 Template ID")
+    st.markdown("输入饰品名称关键词进行搜索")
 
     # 使用 selectbox 实现联想搜索
     # 获取所有饰品名称列表
@@ -337,16 +337,8 @@ def render_search_page():
         key="search_selectbox"
     )
 
-    # 或者直接输入 Template ID
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        template_id_input = st.text_input(
-            "或直接输入 Template ID",
-            placeholder="例如：730890",
-            key="template_id_input"
-        )
-    with col2:
-        search_button = st.button("🔍 搜索", type="primary", use_container_width=True)
+    # 搜索按钮
+    search_button = st.button("🔍 搜索", type="primary")
 
     # 清空历史按钮
     if st.button("🗑️ 清空搜索历史"):
@@ -356,20 +348,13 @@ def render_search_page():
         st.rerun()
 
     # 处理选择框选择
-    if selected_name:
-        # 查找对应的 template_id
-        for tid, name in _local_items_data.items():
-            if name == selected_name:
-                navigate_to_detail(tid)
-                break
-
-    # 处理搜索按钮
-    if search_button and template_id_input:
-        if template_id_input.isdigit():
-            template_id = int(template_id_input)
-            navigate_to_detail(template_id)
-        else:
-            st.warning("请输入有效的 Template ID（数字）")
+    if selected_name or search_button:
+        if selected_name:
+            # 查找对应的 template_id
+            for tid, name in _local_items_data.items():
+                if name == selected_name:
+                    navigate_to_detail(tid)
+                    break
 
     # Template ID 快速输入
     st.markdown("---")
@@ -494,43 +479,30 @@ def render_detail_page():
     template_id = st.session_state.selected_item["template_id"]
 
     # 返回按钮
-    col1, col2, col3 = st.columns([1, 3, 1])
-    with col1:
-        st.button("← 返回搜索", on_click=navigate_to_search)
+    st.button("← 返回搜索", on_click=navigate_to_search)
 
     # 尝试获取饰品信息
     db = db_manager.get_db()
     item_info = db.get_item(template_id)
 
-    if item_info and "name" in item_info:
+    # 饰品名称（靠左显示）
+    if item_info and item_info.get("name"):
         name = item_info["name"]
         st.session_state.selected_item["name"] = name
-
-        with col2:
+        st.markdown(f"### 🎯 {name}")
+        st.caption(f"Template ID: {template_id}")
+    else:
+        # 尝试从本地数据获取名称
+        name = get_item_name(template_id)
+        if name and name != f"ID: {template_id}":
+            st.session_state.selected_item["name"] = name
             st.markdown(f"### 🎯 {name}")
             st.caption(f"Template ID: {template_id}")
-    else:
-        with col2:
+        else:
             st.markdown(f"### 🎯 Template ID: {template_id}")
 
     # 检查是否有缓存的分析结果
     latest_report = db.get_latest_report(template_id)
-
-    if latest_report:
-        with col3:
-            verdict = latest_report.get("verdict", "观望")
-            score = latest_report.get("score", 50)
-            emoji = get_verdict_emoji(verdict)
-            color = get_verdict_color(verdict)
-
-            st.markdown(f"""
-            <div style='background: {color}; color: white; padding: 0.8rem;
-                        border-radius: 10px; text-align: center;'>
-                <div style='font-size: 2rem;'>{emoji}</div>
-                <div style='font-size: 1.2rem; font-weight: bold;'>{verdict}</div>
-                <div style='font-size: 2rem; font-weight: bold;'>{score}/100</div>
-            </div>
-            """, unsafe_allow_html=True)
 
     st.markdown("---")
 
@@ -602,19 +574,21 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
     analysis_result = st.session_state.analysis_result
 
     if not analysis_result and latest_report:
-        # 使用缓存的报告
+        # 使用缓存的报告并保存到 session_state
         analysis_result = {
             "template_id": template_id,
             "score": latest_report.get("score", 50),
             "verdict": latest_report.get("verdict", "观望"),
             "final_report": latest_report.get("full_markdown", ""),
-            "analyst_reports": {}
+            "analyst_reports": latest_report.get("analyst_reports") or {}
         }
-        # 尝试从数据库获取分析师报告
-        if latest_report.get("analyst_reports"):
+        st.session_state.analysis_result = analysis_result
+
+        # 同时获取市场数据
+        if not st.session_state.formatted_market_data:
             try:
-                import json
-                analysis_result["analyst_reports"] = json.loads(latest_report["analyst_reports"])
+                data_workflow = main_workflow.get_workflow()
+                st.session_state.formatted_market_data = data_workflow.get_formatted_data(template_id)
             except:
                 pass
 
