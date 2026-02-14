@@ -358,15 +358,25 @@ def render_search_page():
 
     # Template ID 快速输入
     st.markdown("---")
-    st.markdown("#### 📌 快速访问")
-    quick_ids = [730890, 730864, 730865]  # M9 巨龙, 刺刀, 折叠刀
-    quick_cols = st.columns(len(quick_ids))
-    for i, tid in enumerate(quick_ids):
-        with quick_cols[i]:
-            item_name = get_item_name(tid)
-            display_name = item_name[:15] + "..." if len(item_name) > 15 else item_name
-            if st.button(display_name, key=f"quick_{tid}", use_container_width=True):
-                navigate_to_detail(tid)
+    st.markdown("#### ⭐ 我的收藏")
+
+    db = db_manager.get_db()
+    watchlist = db.get_watchlist()
+
+    if watchlist:
+        # 显示收藏的饰品（最多显示6个）
+        display_items = watchlist[:6]
+        cols = st.columns(min(len(display_items), 3))
+        for i, item in enumerate(display_items):
+            template_id = item.get("template_id")
+            name = item.get("name") or get_item_name(template_id)
+            display_name = name[:12] + "..." if len(name) > 12 else name
+            col_idx = i % 3
+            with cols[col_idx]:
+                if st.button(f"📌 {display_name}", key=f"watchlist_{template_id}", use_container_width=True):
+                    navigate_to_detail(template_id)
+    else:
+        st.caption("暂无收藏，点击详情页的「☆ 添加收藏」按钮收藏饰品")
 
     # 显示最近搜索历史
     st.markdown("---")
@@ -916,8 +926,18 @@ def render_sidebar():
         db = db_manager.get_db()
         stats = db.get_stats()
 
+        # 中文标题映射
+        title_map = {
+            "items_count": "饰品数量",
+            "snapshots_count": "数据快照",
+            "reports_count": "分析报告",
+            "watchlist_count": "自选收藏",
+            "search_history_count": "搜索历史"
+        }
+
         for key, value in stats.items():
-            st.metric(key.replace("_", " ").title(), value)
+            title = title_map.get(key, key.replace("_", " ").title())
+            st.metric(title, value)
 
         st.markdown("---")
 
