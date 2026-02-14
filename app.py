@@ -71,6 +71,8 @@ def init_session_state():
         st.session_state.show_market_popup = False
     if "formatted_market_data" not in st.session_state:
         st.session_state.formatted_market_data = None
+    if "show_analysis_popup" not in st.session_state:
+        st.session_state.show_analysis_popup = False
 
 
 init_session_state()
@@ -587,15 +589,16 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
                 # 执行分析
                 result = workflow.analyze_by_template_id(template_id)
                 st.session_state.analysis_result = result
+                st.session_state.show_analysis_popup = True
 
                 # 显示分析完成提示
                 st.balloons()
-                st.success("✅ 分析完成！")
+                st.success("✅ 分析完成！即将显示详细报告...")
 
             except Exception as e:
                 st.error(f"分析失败: {str(e)}")
 
-    # 显示分析结果
+    # 显示分析结果弹窗
     analysis_result = st.session_state.analysis_result
 
     if not analysis_result and latest_report:
@@ -604,82 +607,45 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
             "template_id": template_id,
             "score": latest_report.get("score", 50),
             "verdict": latest_report.get("verdict", "观望"),
-            "final_report": latest_report.get("full_markdown", "")
+            "final_report": latest_report.get("full_markdown", ""),
+            "analyst_reports": {}
         }
+        # 尝试从数据库获取分析师报告
+        if latest_report.get("analyst_reports"):
+            try:
+                import json
+                analysis_result["analyst_reports"] = json.loads(latest_report["analyst_reports"])
+            except:
+                pass
 
+    # 显示弹窗或已有结果时显示快捷按钮
     if analysis_result:
+        if st.session_state.get("show_analysis_popup"):
+            show_analysis_popup(
+                analysis_result,
+                template_id,
+                st.session_state.formatted_market_data
+            )
+
+        # 快捷操作区
         st.markdown("---")
-
-        # 显示最终建议
-        render_final_verdict(analysis_result)
-
-        st.markdown("---")
-
-        # 市场数据折叠面板
-        if st.session_state.formatted_market_data:
-            with st.expander("📊 原始市场数据", expanded=False):
-                formatted_data = st.session_state.formatted_market_data
-                data_cols = st.columns(2)
-                with data_cols[0]:
-                    st.markdown("**🌍 宏观数据**")
-                    st.caption(formatted_data.get("macro", "暂无数据"))
-                    st.markdown("**🎯 单品数据**")
-                    st.caption(formatted_data.get("wear", "暂无数据"))
-                    st.markdown("**📦 品类数据**")
-                    st.caption(formatted_data.get("category", "暂无数据"))
-                with data_cols[1]:
-                    st.markdown("**⚖️ 供需数据**")
-                    st.caption(formatted_data.get("supply_demand", "暂无数据"))
-                    st.markdown("**💰 租赁数据**")
-                    st.caption(formatted_data.get("lease", "暂无数据"))
-
-        # 专家报告折叠面板
-        st.markdown("#### 📋 专家团队报告")
-
-        # 获取分析师报告
-        if "analyst_reports" in analysis_result:
-            reports = analysis_result["analyst_reports"]
-
-            # 宏观分析师
-            with st.expander("🌍 宏观市场分析师", expanded=False):
-                st.markdown(reports.get("macro", "数据获取中..."))
-
-            # 单品分析师
-            with st.expander("🎯 单一饰品分析师", expanded=False):
-                st.markdown(reports.get("wear", "数据获取中..."))
-
-            # 品类分析师
-            with st.expander("📦 品类分析师", expanded=False):
-                st.markdown(reports.get("category", "数据获取中..."))
-
-            # 供需分析师
-            with st.expander("⚖️ 供需关系分析师", expanded=False):
-                st.markdown(reports.get("supply_demand", "数据获取中..."))
-
-            # 租赁分析师
-            with st.expander("💰 租赁分析师", expanded=False):
-                st.markdown(reports.get("lease", "数据获取中..."))
-
-            # 总分析师
-            with st.expander("👑 总分析师 (决策层)", expanded=True):
-                st.markdown(reports.get("head", "数据获取中..."))
-
-        # 导出按钮
-        st.markdown("---")
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
         with col1:
-            if st.button("📥 导出 Markdown 报告"):
-                report_text = analysis_result.get("final_report", "")
-                st.download_button(
-                    "下载报告",
-                    report_text,
-                    file_name=f"{template_id}_report.md",
-                    mime="text/markdown"
-                )
-
+            if st.button("📊 查看分析报告", use_container_width=True, type="primary"):
+                st.session_state.show_analysis_popup = True
+                st.rerun()
         with col2:
-            if st.button("📋 复制结果"):
-                st.json(analysis_result)
+            if st.button("📜 查看历史记录", use_container_width=True):
+                pass  # 已在历史记录选项卡中
+        with col3:
+            report_text = analysis_result.get("final_report", "")
+            st.download_button(
+                "📥 导出报告",
+                report_text,
+                file_name=f"{template_id}_report.md",
+                mime="text/markdown",
+                use_container_width=True
+            )
     else:
         st.info("💡 点击「开始深度诊断」获取 AI 专家团队分析结果")
 
@@ -720,6 +686,103 @@ def render_final_verdict(result: dict):
         </div>
     </div>
     """, unsafe_allow_html=True)
+
+
+@st.dialog("🎯 AI 专家团队投资分析报告", width="large")
+def show_analysis_popup(result: dict, template_id: int, formatted_data: dict = None):
+    """弹窗显示分析结果"""
+    # 顶部综合建议
+    score = result.get("score", 50)
+    verdict = result.get("verdict", "观望")
+    emoji = get_verdict_emoji(verdict)
+    color = get_verdict_color(verdict)
+
+    # 根据分数设置进度条颜色
+    if score >= 80:
+        bar_color = "#00C853"
+    elif score >= 60:
+        bar_color = "#4CAF50"
+    elif score >= 40:
+        bar_color = "#FFC107"
+    else:
+        bar_color = "#F44336"
+
+    st.markdown(f"""
+    <div style='background: linear-gradient(135deg, {color} 0%, {color}dd 100%);
+                padding: 1.5rem; border-radius: 15px; text-align: center;
+                color: white; margin-bottom: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.3);'>
+        <h2 style='margin: 0;'>{emoji} 综合投资建议</h2>
+        <div style='font-size: 2.5rem; font-weight: bold; margin: 0.8rem 0;'>{verdict}</div>
+        <div style='font-size: 3.5rem; font-weight: bold;'>{score}/100</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # 进度条
+    st.progress(score / 100)
+
+    # 总分析师报告（核心结论）
+    if "analyst_reports" in result:
+        reports = result["analyst_reports"]
+        st.markdown("### 👑 总分析师决策")
+        st.markdown(reports.get("head", "暂无数据"))
+
+        st.markdown("---")
+
+        # 专家团队详细报告（可折叠）
+        st.markdown("### 📋 专家团队详细报告")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            with st.expander("🌍 宏观市场分析师"):
+                st.markdown(reports.get("macro", "暂无数据"))
+            with st.expander("🎯 单一饰品分析师"):
+                st.markdown(reports.get("wear", "暂无数据"))
+            with st.expander("📦 品类分析师"):
+                st.markdown(reports.get("category", "暂无数据"))
+
+        with col2:
+            with st.expander("⚖️ 供需关系分析师"):
+                st.markdown(reports.get("supply_demand", "暂无数据"))
+            with st.expander("💰 租赁分析师"):
+                st.markdown(reports.get("lease", "暂无数据"))
+
+    # 市场数据摘要
+    if formatted_data:
+        st.markdown("---")
+        st.markdown("### 📊 市场数据摘要")
+
+        data_col1, data_col2 = st.columns(2)
+        with data_col1:
+            st.caption("**宏观数据**")
+            st.caption(formatted_data.get("macro", "暂无")[:200] + "...")
+            st.caption("**单品数据**")
+            st.caption(formatted_data.get("wear", "暂无")[:200] + "...")
+
+        with data_col2:
+            st.caption("**供需数据**")
+            st.caption(formatted_data.get("supply_demand", "暂无")[:200] + "...")
+            st.caption("**租赁数据**")
+            st.caption(formatted_data.get("lease", "暂无")[:200] + "...")
+
+    # 导出按钮
+    st.markdown("---")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        report_text = result.get("final_report", "")
+        st.download_button(
+            "📥 导出 Markdown",
+            report_text,
+            file_name=f"{template_id}_report.md",
+            mime="text/markdown",
+            use_container_width=True
+        )
+    with col2:
+        if st.button("📋 查看完整报告", use_container_width=True):
+            st.session_state.show_full_report = True
+    with col3:
+        if st.button("✖️ 关闭", use_container_width=True):
+            st.rerun()
 
 
 def render_market_data_tab(template_id: int):
