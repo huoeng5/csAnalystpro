@@ -370,11 +370,18 @@ def render_search_page():
         for i, item in enumerate(display_items):
             template_id = item.get("template_id")
             name = item.get("name") or get_item_name(template_id)
-            display_name = name[:12] + "..." if len(name) > 12 else name
+            display_name = name[:10] + "..." if len(name) > 10 else name
             col_idx = i % 3
             with cols[col_idx]:
-                if st.button(f"📌 {display_name}", key=f"watchlist_{template_id}", use_container_width=True):
-                    navigate_to_detail(template_id)
+                # 两列布局：左边跳转按钮，右边取消按钮
+                btn_col, del_col = st.columns([4, 1])
+                with btn_col:
+                    if st.button(f"📌 {display_name}", key=f"watchlist_{template_id}", use_container_width=True):
+                        navigate_to_detail(template_id)
+                with del_col:
+                    if st.button("❌", key=f"del_watchlist_{template_id}", help="取消收藏"):
+                        db.remove_from_watchlist(template_id)
+                        st.rerun()
     else:
         st.caption("暂无收藏，点击详情页的「☆ 添加收藏」按钮收藏饰品")
 
@@ -799,7 +806,7 @@ def render_history_tab(template_id: int):
     st.markdown("#### 📜 分析历史")
 
     db = db_manager.get_db()
-    history = db.get_report_history(template_id, limit=20)
+    history = db.get_report_history(template_id, limit=10)
 
     if not history:
         st.info("暂无分析历史记录")
@@ -866,42 +873,45 @@ def render_sidebar():
                     with open(config_path, 'r', encoding='utf-8') as f:
                         content = f.read()
 
-                    if csqaq_key:
-                        content = re.sub(
-                            r'CSQAQ_API_KEY = ".*?"',
-                            f'CSQAQ_API_KEY = "{csqaq_key}"',
-                            content
-                        )
-                        config.CSQAQ_API_KEY = csqaq_key
+                    # CSQAQ API Key - 始终更新
+                    new_csqaq = csqaq_key if csqaq_key else "your_csqaq_api_key_here"
+                    content = re.sub(
+                        r'CSQAQ_API_KEY = ".*?"',
+                        f'CSQAQ_API_KEY = "{new_csqaq}"',
+                        content
+                    )
+                    config.CSQAQ_API_KEY = new_csqaq
 
-                    if llm_key:
-                        content = re.sub(
-                            r'LLM_API_KEY = ".*?"',
-                            f'LLM_API_KEY = "{llm_key}"',
-                            content
-                        )
-                        config.LLM_API_KEY = llm_key
+                    # LLM API Key - 始终更新
+                    new_llm_key = llm_key if llm_key else "your_llm_api_key_here"
+                    content = re.sub(
+                        r'LLM_API_KEY = ".*?"',
+                        f'LLM_API_KEY = "{new_llm_key}"',
+                        content
+                    )
+                    config.LLM_API_KEY = new_llm_key
 
-                    if llm_base_url:
-                        content = re.sub(
-                            r'LLM_BASE_URL = ".*?"',
-                            f'LLM_BASE_URL = "{llm_base_url}"',
-                            content
-                        )
-                        config.LLM_BASE_URL = llm_base_url
+                    # LLM Base URL - 始终更新
+                    content = re.sub(
+                        r'LLM_BASE_URL = ".*?"',
+                        f'LLM_BASE_URL = "{llm_base_url}"',
+                        content
+                    )
+                    config.LLM_BASE_URL = llm_base_url
 
-                    if llm_model:
-                        content = re.sub(
-                            r'LLM_MODEL = ".*?"',
-                            f'LLM_MODEL = "{llm_model}"',
-                            content
-                        )
-                        config.LLM_MODEL = llm_model
+                    # LLM Model - 始终更新
+                    content = re.sub(
+                        r'LLM_MODEL = ".*?"',
+                        f'LLM_MODEL = "{llm_model}"',
+                        content
+                    )
+                    config.LLM_MODEL = llm_model
 
                     with open(config_path, 'w', encoding='utf-8') as f:
                         f.write(content)
 
                     st.success("✅ 配置已保存")
+                    st.rerun()
                 except Exception as e:
                     st.error(f"保存失败: {str(e)}")
 

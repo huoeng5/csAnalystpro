@@ -4,13 +4,13 @@ CS-Analyst Pro 配置文件
 """
 
 # CSQAQ API Key (从 https://csqaq.com 获取)
-CSQAQ_API_KEY = "CGECP1K7M7F0N3L82518X2R9"
+CSQAQ_API_KEY = "your_csqaq_api_key_here"
 
 # CSQAQ API 基础 URL
 CSQAQ_BASE_URL = "https://api.csqaq.com"
 
 # LLM API 配置 (支持 OpenAI / DeepSeek / 本地 Ollama)
-LLM_API_KEY = "sk-680b448d8a6f4e889aec21f1d90c1826"
+LLM_API_KEY = "your_llm_api_key_here"
 LLM_BASE_URL = "https://api.deepseek.com"  # 或 "https://api.openai.com/v1"
 LLM_MODEL = "deepseek-chat"  # 或 "gpt-4o"
 

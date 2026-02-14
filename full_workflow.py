@@ -116,7 +116,8 @@ class FullAnalysisWorkflow:
             score=score,
             verdict=verdict,
             full_markdown=full_markdown,
-            analyst_reports=reports
+            analyst_reports=reports,
+            item_name=item_name if item_name != "未知饰品" else None
         )
         self.db.update_analyzed_time(template_id)
 
@@ -143,23 +144,25 @@ class FullAnalysisWorkflow:
         Returns:
             (评分, 投资建议)
         """
+        import re
         score = 50  # 默认评分
         verdict = "观望"  # 默认建议
 
-        # 尝试从报告中提取评分
-        if "综合评分" in head_report or "评分" in head_report:
-            lines = head_report.split("\n")
-            for line in lines:
-                if "评分" in line and "/" in line:
-                    try:
-                        # 提取数字
-                        import re
-                        match = re.search(r"(\d+)\s*/\s*100", line)
-                        if match:
-                            score = int(match.group(1))
-                            break
-                    except:
-                        pass
+        # 尝试多种格式提取评分
+        # 格式1: 【综合评分】 60 / 100 或 综合评分：60/100
+        match = re.search(r"综合评分[】：:]\s*(\d+)\s*/\s*100", head_report)
+        if match:
+            score = int(match.group(1))
+        else:
+            # 格式2: 60/100 单独出现
+            match = re.search(r"(\d+)\s*/\s*100", head_report)
+            if match:
+                score = int(match.group(1))
+            else:
+                # 格式3: 评分：60 或 评分 60
+                match = re.search(r"评分[：:]\s*(\d+)", head_report)
+                if match:
+                    score = int(match.group(1))
 
         # 尝试提取投资建议
         if "投资建议" in head_report:

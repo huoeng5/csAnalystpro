@@ -88,6 +88,13 @@ class DBManager:
             # 列已存在，忽略错误
             pass
 
+        # 迁移：为现有数据库添加 item_name 列（如果不存在）
+        try:
+            cursor.execute("ALTER TABLE analysis_reports ADD COLUMN item_name TEXT")
+        except sqlite3.OperationalError:
+            # 列已存在，忽略错误
+            pass
+
         #用户自选表
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS watchlist (
@@ -140,7 +147,7 @@ class DBManager:
     # ==================== 饰品索引管理 ====================
     def upsert_item(self, template_id: int, name: str, market_hash_name: str = None, icon_url: str = None):
         """
-        插入或更新饰品索引
+        插入饰品索引（仅当记录不存在时插入，不覆盖已有记录）
 
         Args:
             template_id: 饰品模板 ID
@@ -150,8 +157,9 @@ class DBManager:
         """
         with self._get_connection() as conn:
             cursor = conn.cursor()
+            # 使用 INSERT OR IGNORE 只在记录不存在时插入，避免覆盖已有数据
             cursor.execute("""
-                INSERT OR REPLACE INTO items_index
+                INSERT OR IGNORE INTO items_index
                 (template_id, name, market_hash_name, icon_url, last_analyzed_at)
                 VALUES (?, ?, ?, ?, ?)
             """, (template_id, name, market_hash_name, icon_url, None))
@@ -282,7 +290,8 @@ class DBManager:
         score: int,
         verdict: str,
         full_markdown: str,
-        analyst_reports: Dict[str, str] = None
+        analyst_reports: Dict[str, str] = None,
+        item_name: str = None
     ):
         """
         保存分析报告
@@ -293,15 +302,16 @@ class DBManager:
             verdict: 投资建议
             full_markdown: 完整报告 Markdown
             analyst_reports: 各分析师报告字典 (可选)
+            item_name: 饰品名称 (可选，用于历史记录显示)
         """
         with self._get_connection() as conn:
             cursor = conn.cursor()
             analyst_reports_json = json.dumps(analyst_reports, ensure_ascii=False) if analyst_reports else None
             cursor.execute("""
                 INSERT INTO analysis_reports
-                (template_id, score, verdict, full_markdown, analyst_reports_json)
-                VALUES (?, ?, ?, ?, ?)
-            """, (template_id, score, verdict, full_markdown, analyst_reports_json))
+                (template_id, score, verdict, full_markdown, analyst_reports_json, item_name)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (template_id, score, verdict, full_markdown, analyst_reports_json, item_name))
             conn.commit()
 
     def get_latest_report(self, template_id: int) -> Optional[Dict[str, Any]]:
@@ -362,8 +372,9 @@ class DBManager:
         """
         with self._get_connection() as conn:
             cursor = conn.cursor()
+            # 优先使用报告中的 item_name，如果为空则使用 items_index 中的 name
             cursor.execute("""
-                SELECT r.*, i.name as item_name
+                SELECT r.*, COALESCE(r.item_name, i.name) as item_name
                 FROM analysis_reports r
                 LEFT JOIN items_index i ON r.template_id = i.template_id
                 WHERE r.template_id = ?
