@@ -603,23 +603,25 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
 
         # 快捷操作区
         st.markdown("---")
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            if st.button("📊 查看分析报告", use_container_width=True, type="primary"):
-                st.session_state.show_analysis_popup = True
-                st.rerun()
-        with col2:
-            if st.button("📜 查看历史记录", use_container_width=True):
-                pass  # 已在历史记录选项卡中
-        with col3:
-            report_text = analysis_result.get("final_report", "")
-            st.download_button(
-                "📥 导出报告",
-                report_text,
-                file_name=f"{template_id}_report.md",
-                mime="text/markdown",
-                use_container_width=True
-            )
+        # 绿色查看分析报告按钮
+        st.markdown("""
+        <style>
+        .green-btn-wrapper div[data-testid="stButton"] > button {
+            background-color: #4CAF50 !important;
+            border-color: #4CAF50 !important;
+            color: white !important;
+        }
+        .green-btn-wrapper div[data-testid="stButton"] > button:hover {
+            background-color: #45a049 !important;
+            border-color: #45a049 !important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+        st.markdown('<div class="green-btn-wrapper">', unsafe_allow_html=True)
+        if st.button("📊 查看分析报告", use_container_width=True):
+            st.session_state.show_analysis_popup = True
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
     else:
         st.info("💡 点击「开始深度诊断」获取 AI 专家团队分析结果")
 
@@ -732,6 +734,8 @@ def show_analysis_popup(result: dict, template_id: int, formatted_data: dict = N
             st.caption(formatted_data.get("macro", "暂无")[:200] + "...")
             st.caption("**单品数据**")
             st.caption(formatted_data.get("wear", "暂无")[:200] + "...")
+            st.caption("**品类数据**")
+            st.caption(formatted_data.get("category", "暂无")[:200] + "...")
 
         with data_col2:
             st.caption("**供需数据**")
@@ -914,35 +918,6 @@ def render_sidebar():
 
         for key, value in stats.items():
             st.metric(key.replace("_", " ").title(), value)
-
-        st.markdown("---")
-
-        # 自选列表
-        st.markdown("### ⭐ 自选列表")
-
-        watchlist = db.get_watchlist()
-
-        if not watchlist:
-            st.caption("暂无收藏的饰品")
-        else:
-            for item in watchlist:
-                template_id = item.get("template_id")
-                name = item.get("name", f"ID {template_id}")
-
-                with st.container():
-                    col1, col2 = st.columns([3, 1])
-                    with col1:
-                        st.button(
-                            f"📌 {name}",
-                            key=f"watch_{template_id}",
-                            use_container_width=True
-                        )
-                    with col2:
-                        st.button(
-                            "✕",
-                            key=f"remove_{template_id}",
-                            on_click=lambda tid=template_id: db.remove_from_watchlist(tid)
-                        )
 
         st.markdown("---")
 

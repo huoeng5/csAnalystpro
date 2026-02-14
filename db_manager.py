@@ -448,6 +448,12 @@ class DBManager:
         """
         with self._get_connection() as conn:
             cursor = conn.cursor()
+            # 如果是 template_id 访问，先删除相同记录避免重复
+            if template_id:
+                cursor.execute("""
+                    DELETE FROM search_history WHERE template_id = ?
+                """, (template_id,))
+            # 插入新记录
             cursor.execute("""
                 INSERT INTO search_history (keyword, template_id)
                 VALUES (?, ?)
