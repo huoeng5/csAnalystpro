@@ -358,35 +358,8 @@ def render_search_page():
 
     # Template ID 快速输入
     st.markdown("---")
-    st.markdown("#### ⭐ 我的收藏")
-
-    db = db_manager.get_db()
-    watchlist = db.get_watchlist()
-
-    if watchlist:
-        # 显示收藏的饰品（最多显示6个）
-        display_items = watchlist[:6]
-        cols = st.columns(min(len(display_items), 3))
-        for i, item in enumerate(display_items):
-            template_id = item.get("template_id")
-            name = item.get("name") or get_item_name(template_id)
-            display_name = name[:10] + "..." if len(name) > 10 else name
-            col_idx = i % 3
-            with cols[col_idx]:
-                # 两列布局：左边跳转按钮，右边取消按钮
-                btn_col, del_col = st.columns([4, 1])
-                with btn_col:
-                    if st.button(f"📌 {display_name}", key=f"watchlist_{template_id}", use_container_width=True):
-                        navigate_to_detail(template_id)
-                with del_col:
-                    if st.button("❌", key=f"del_watchlist_{template_id}", help="取消收藏"):
-                        db.remove_from_watchlist(template_id)
-                        st.rerun()
-    else:
-        st.caption("暂无收藏，点击详情页的「☆ 添加收藏」按钮收藏饰品")
 
     # 显示最近搜索历史
-    st.markdown("---")
     st.markdown("#### 📜 最近搜索")
 
     db = db_manager.get_db()
@@ -417,6 +390,35 @@ def render_search_page():
                                 st.rerun()
     else:
         st.info("暂无搜索历史")
+
+    # 我的收藏
+    st.markdown("---")
+    st.markdown("#### ⭐ 我的收藏")
+
+    db = db_manager.get_db()
+    watchlist = db.get_watchlist()
+
+    if watchlist:
+        # 显示收藏的饰品（最多显示6个）
+        display_items = watchlist[:6]
+        cols = st.columns(min(len(display_items), 3))
+        for i, item in enumerate(display_items):
+            template_id = item.get("template_id")
+            name = item.get("name") or get_item_name(template_id)
+            display_name = name[:10] + "..." if len(name) > 10 else name
+            col_idx = i % 3
+            with cols[col_idx]:
+                # 两列布局：左边跳转按钮，右边取消按钮
+                btn_col, del_col = st.columns([4, 1])
+                with btn_col:
+                    if st.button(f"📌 {display_name}", key=f"watchlist_{template_id}", use_container_width=True):
+                        navigate_to_detail(template_id)
+                with del_col:
+                    if st.button("❌", key=f"del_watchlist_{template_id}", help="取消收藏"):
+                        db.remove_from_watchlist(template_id)
+                        st.rerun()
+    else:
+        st.caption("暂无收藏，点击详情页的「☆ 添加收藏」按钮收藏饰品")
 
 
 # ==================== 饰品卡片组件 ====================
