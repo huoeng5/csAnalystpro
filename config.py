@@ -10,7 +10,7 @@ CSQAQ_API_KEY = "CGECP1K7M7F0N3L82518X2R9"
 CSQAQ_BASE_URL = "https://api.csqaq.com"
 
 # LLM API 配置 (支持 OpenAI / DeepSeek / 本地 Ollama)
-LLM_API_KEY = "sk-680b448d8a6f4e889aec21f1d90c1826"
+LLM_API_KEY = "sk-6c01f58aa11c4e36895d1b9b5b58b5fd"
 LLM_BASE_URL = "https://api.deepseek.com"  # 或 "https://api.openai.com/v1"
 LLM_MODEL = "deepseek-chat"  # 或 "gpt-4o"
 

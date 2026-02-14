@@ -201,12 +201,14 @@ class DataFormatter:
         yyyp_price_data: Optional[Dict[str, Any]] = None,
         buff_sell_num_data: Optional[Dict[str, Any]] = None,
         yyyp_sell_num_data: Optional[Dict[str, Any]] = None,
-        turnover_data: Optional[Dict[str, Any]] = None
+        turnover_data: Optional[Dict[str, Any]] = None,
+        buff_buy_num_data: Optional[Dict[str, Any]] = None,
+        yyyp_buy_num_data: Optional[Dict[str, Any]] = None
     ) -> str:
         """
         格式化供需关系数据
 
-        接口文档：statistic.md（存世量走势） + chart.md（跨平台价格 + 成交量 + 在售数量）
+        接口文档：statistic.md（存世量走势） + chart.md（跨平台价格 + 成交量 + 在售/求购数量）
 
         Args:
             statistic_data: /api/v1/info/good/statistic 返回的库存数据
@@ -216,6 +218,8 @@ class DataFormatter:
             buff_sell_num_data: BUFF 在售数量 (chart.md, platform=1, key=sell_num)
             yyyp_sell_num_data: 悠悠有品在售数量 (chart.md, platform=2, key=sell_num)
             turnover_data: Steam 日成交量数据 (chart.md, platform=3, key=turnover_number)
+            buff_buy_num_data: BUFF 求购数量 (chart.md, platform=1, key=buy_num)
+            yyyp_buy_num_data: 悠悠有品求购数量 (chart.md, platform=2, key=buy_num)
 
         Returns:
             自然语言描述的供需数据
@@ -284,7 +288,10 @@ class DataFormatter:
         # ========== 3. 平台供需比分析 (来自 chart.md) ==========
         buff_sell_num = None
         yyyp_sell_num = None
+        buff_buy_num = None
+        yyyp_buy_num = None
 
+        # 获取在售数量
         if buff_sell_num_data and "data" in buff_sell_num_data:
             buff_num_data = buff_sell_num_data["data"]
             # 兼容不同的数据格式
@@ -317,11 +324,69 @@ class DataFormatter:
                         yyyp_sell_num = int(num)
                         break
 
+        # 获取求购数量
+        if buff_buy_num_data and "data" in buff_buy_num_data:
+            buff_buy_data = buff_buy_num_data["data"]
+            if isinstance(buff_buy_data, dict):
+                buy_data = buff_buy_data.get("main_data", [])
+            elif isinstance(buff_buy_data, list):
+                buy_data = buff_buy_data
+            else:
+                buy_data = []
+            if isinstance(buy_data, list) and buy_data:
+                for num in reversed(buy_data):
+                    if num is not None and isinstance(num, (int, float)):
+                        buff_buy_num = int(num)
+                        break
+
+        if yyyp_buy_num_data and "data" in yyyp_buy_num_data:
+            yyyp_buy_data = yyyp_buy_num_data["data"]
+            if isinstance(yyyp_buy_data, dict):
+                buy_data = yyyp_buy_data.get("main_data", [])
+            elif isinstance(yyyp_buy_data, list):
+                buy_data = yyyp_buy_data
+            else:
+                buy_data = []
+            if isinstance(buy_data, list) and buy_data:
+                for num in reversed(buy_data):
+                    if num is not None and isinstance(num, (int, float)):
+                        yyyp_buy_num = int(num)
+                        break
+
+        # 输出在售数量
         if buff_sell_num is not None and buff_sell_num > 0:
             parts.append(f"当前BUFF在售{buff_sell_num}件")
         if yyyp_sell_num is not None and yyyp_sell_num > 0:
             parts.append(f"当前悠悠有品在售{yyyp_sell_num}件")
 
+        # 输出求购数量
+        if buff_buy_num is not None and buff_buy_num > 0:
+            parts.append(f"当前BUFF求购{buff_buy_num}件")
+        if yyyp_buy_num is not None and yyyp_buy_num > 0:
+            parts.append(f"当前悠悠有品求购{yyyp_buy_num}件")
+
+        # 计算供需比（在售/求购）
+        if buff_sell_num is not None and buff_buy_num is not None and buff_buy_num > 0:
+            buff_ratio = buff_sell_num / buff_buy_num
+            parts.append(f"BUFF供需比{buff_ratio:.1f}:1")
+            if buff_ratio > 10:
+                parts.append("BUFF卖压极重，流动性较差")
+            elif buff_ratio > 5:
+                parts.append("BUFF卖压较重")
+            elif buff_ratio < 1:
+                parts.append("BUFF供不应求，买盘积极")
+
+        if yyyp_sell_num is not None and yyyp_buy_num is not None and yyyp_buy_num > 0:
+            yyyp_ratio = yyyp_sell_num / yyyp_buy_num
+            parts.append(f"悠悠有品供需比{yyyp_ratio:.1f}:1")
+            if yyyp_ratio > 10:
+                parts.append("悠悠有品卖压极重")
+            elif yyyp_ratio > 5:
+                parts.append("悠悠有品卖压较重")
+            elif yyyp_ratio < 1:
+                parts.append("悠悠有品供不应求")
+
+        # 平台在售量对比
         if buff_sell_num is not None and yyyp_sell_num is not None and buff_sell_num > 0 and yyyp_sell_num > 0:
             ratio = buff_sell_num / yyyp_sell_num
             if ratio > 2:

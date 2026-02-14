@@ -35,6 +35,17 @@ class CacheCategory(Enum):
     BUFF_PRICE = "buff_price"
     YYYP_PRICE = "yyyp_price"
 
+    # 供需分析 - 在售数量
+    BUFF_SELL_NUM = "buff_sell_num"
+    YYYP_SELL_NUM = "yyyp_sell_num"
+
+    # 供需分析 - 求购数量
+    BUFF_BUY_NUM = "buff_buy_num"
+    YYYP_BUY_NUM = "yyyp_buy_num"
+
+    # 供需分析 - Steam 成交量
+    TURNOVER = "turnover"
+
 
 class CachePolicy:
     """缓存策略配置"""
@@ -49,6 +60,11 @@ class CachePolicy:
         CacheCategory.LEASE: config.CACHE_TTL_LEASE,
         CacheCategory.BUFF_PRICE: config.CACHE_TTL_BUFF_PRICE,
         CacheCategory.YYYP_PRICE: config.CACHE_TTL_YYYP_PRICE,
+        CacheCategory.BUFF_SELL_NUM: config.CACHE_TTL_SUPPLY_DEMAND,
+        CacheCategory.YYYP_SELL_NUM: config.CACHE_TTL_SUPPLY_DEMAND,
+        CacheCategory.BUFF_BUY_NUM: config.CACHE_TTL_SUPPLY_DEMAND,
+        CacheCategory.YYYP_BUY_NUM: config.CACHE_TTL_SUPPLY_DEMAND,
+        CacheCategory.TURNOVER: config.CACHE_TTL_SUPPLY_DEMAND,
     }
 
     # 强制刷新时间配置（秒）- 超过此时间必须刷新
@@ -61,6 +77,11 @@ class CachePolicy:
         CacheCategory.LEASE: config.CACHE_TTL_LEASE * 2,
         CacheCategory.BUFF_PRICE: config.CACHE_TTL_BUFF_PRICE * 2,
         CacheCategory.YYYP_PRICE: config.CACHE_TTL_YYYP_PRICE * 2,
+        CacheCategory.BUFF_SELL_NUM: config.CACHE_TTL_SUPPLY_DEMAND * 2,
+        CacheCategory.YYYP_SELL_NUM: config.CACHE_TTL_SUPPLY_DEMAND * 2,
+        CacheCategory.BUFF_BUY_NUM: config.CACHE_TTL_SUPPLY_DEMAND * 2,
+        CacheCategory.YYYP_BUY_NUM: config.CACHE_TTL_SUPPLY_DEMAND * 2,
+        CacheCategory.TURNOVER: config.CACHE_TTL_SUPPLY_DEMAND * 2,
     }
 
     @classmethod

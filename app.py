@@ -603,13 +603,9 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
         }
         st.session_state.analysis_result = analysis_result
 
-        # 同时获取市场数据
-        if not st.session_state.formatted_market_data:
-            try:
-                data_workflow = main_workflow.get_workflow()
-                st.session_state.formatted_market_data = data_workflow.get_formatted_data(template_id)
-            except:
-                pass
+        # 从数据库读取市场数据（无需重新请求 API）
+        if latest_report.get("formatted_market_data"):
+            st.session_state.formatted_market_data = latest_report["formatted_market_data"]
 
     # 显示弹窗或已有结果时显示快捷按钮
     if analysis_result:
@@ -619,6 +615,10 @@ def render_analysis_tab(template_id: int, latest_report: dict = None):
                 template_id,
                 st.session_state.formatted_market_data
             )
+
+        # 显示完整报告弹窗
+        if st.session_state.get("show_full_report"):
+            show_full_report_dialog(analysis_result, template_id)
 
         # 快捷操作区
         st.markdown("---")
@@ -686,6 +686,9 @@ def render_final_verdict(result: dict):
 @st.dialog("🎯 AI 专家团队投资分析报告", width="large")
 def show_analysis_popup(result: dict, template_id: int, formatted_data: dict = None):
     """弹窗显示分析结果"""
+    # 重置弹窗标志，防止重复弹出
+    st.session_state.show_analysis_popup = False
+
     # 顶部综合建议
     score = result.get("score", 50)
     verdict = result.get("verdict", "观望")
@@ -777,9 +780,28 @@ def show_analysis_popup(result: dict, template_id: int, formatted_data: dict = N
     with col2:
         if st.button("📋 查看完整报告", use_container_width=True):
             st.session_state.show_full_report = True
+            st.rerun()
     with col3:
         if st.button("✖️ 关闭", use_container_width=True):
+            st.session_state.show_analysis_popup = False
             st.rerun()
+
+
+@st.dialog("📄 完整分析报告", width="large")
+def show_full_report_dialog(result: dict, template_id: int):
+    """弹窗显示完整报告"""
+    st.session_state.show_full_report = False
+
+    report_text = result.get("final_report", "")
+    if report_text:
+        st.markdown(report_text)
+    else:
+        st.info("暂无完整报告内容")
+
+    st.markdown("---")
+    if st.button("✖️ 返回", use_container_width=True):
+        st.session_state.show_analysis_popup = True
+        st.rerun()
 
 
 def render_market_data_tab(template_id: int):
@@ -817,11 +839,16 @@ def render_history_tab(template_id: int):
     for report in history:
         item_name = report.get('item_name', '') or get_item_name(template_id)
         created_at = report.get('created_at', '未知时间')
-        if created_at and 'T' in created_at:
-            # 格式化时间显示
+        if created_at:
+            # 格式化时间显示（SQLite CURRENT_TIMESTAMP 是 UTC 时间）
             try:
-                dt = datetime.fromisoformat(created_at)
-                created_at = dt.strftime('%Y-%m-%d %H:%M')
+                # 替换空格为 T 以兼容 SQLite 格式
+                created_at_iso = created_at.replace(' ', 'T')
+                dt = datetime.fromisoformat(created_at_iso)
+                # SQLite CURRENT_TIMESTAMP 是 UTC，转换为本地时间
+                from datetime import timedelta
+                local_dt = dt + timedelta(hours=8)  # UTC+8
+                created_at = local_dt.strftime('%Y-%m-%d %H:%M')
             except:
                 pass
 
@@ -912,10 +939,15 @@ def render_sidebar():
                     with open(config_path, 'w', encoding='utf-8') as f:
                         f.write(content)
 
-                    st.success("✅ 配置已保存")
+                    st.session_state.config_saved = True
                     st.rerun()
                 except Exception as e:
                     st.error(f"保存失败: {str(e)}")
+
+        # 显示保存成功提示
+        if st.session_state.get("config_saved"):
+            st.success("✅ 配置已保存")
+            st.session_state.config_saved = False
 
         # 显示配置状态
         st.markdown("### 配置状态")

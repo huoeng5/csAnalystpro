@@ -117,7 +117,8 @@ class FullAnalysisWorkflow:
             verdict=verdict,
             full_markdown=full_markdown,
             analyst_reports=reports,
-            item_name=item_name if item_name != "未知饰品" else None
+            item_name=item_name if item_name != "未知饰品" else None,
+            formatted_market_data=formatted_data
         )
         self.db.update_analyzed_time(template_id)
 

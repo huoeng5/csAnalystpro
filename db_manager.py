@@ -291,7 +291,8 @@ class DBManager:
         verdict: str,
         full_markdown: str,
         analyst_reports: Dict[str, str] = None,
-        item_name: str = None
+        item_name: str = None,
+        formatted_market_data: Dict[str, str] = None
     ):
         """
         保存分析报告
@@ -303,15 +304,25 @@ class DBManager:
             full_markdown: 完整报告 Markdown
             analyst_reports: 各分析师报告字典 (可选)
             item_name: 饰品名称 (可选，用于历史记录显示)
+            formatted_market_data: 格式化市场数据 (可选)
         """
         with self._get_connection() as conn:
             cursor = conn.cursor()
+
+            # 确保表有 formatted_market_data_json 列
+            cursor.execute("PRAGMA table_info(analysis_reports)")
+            columns = {col[1] for col in cursor.fetchall()}
+            if 'formatted_market_data_json' not in columns:
+                cursor.execute("ALTER TABLE analysis_reports ADD COLUMN formatted_market_data_json TEXT")
+
             analyst_reports_json = json.dumps(analyst_reports, ensure_ascii=False) if analyst_reports else None
+            market_data_json = json.dumps(formatted_market_data, ensure_ascii=False) if formatted_market_data else None
+
             cursor.execute("""
                 INSERT INTO analysis_reports
-                (template_id, score, verdict, full_markdown, analyst_reports_json, item_name)
-                VALUES (?, ?, ?, ?, ?, ?)
-            """, (template_id, score, verdict, full_markdown, analyst_reports_json, item_name))
+                (template_id, score, verdict, full_markdown, analyst_reports_json, item_name, formatted_market_data_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (template_id, score, verdict, full_markdown, analyst_reports_json, item_name, market_data_json))
             conn.commit()
 
     def get_latest_report(self, template_id: int) -> Optional[Dict[str, Any]]:
@@ -330,33 +341,28 @@ class DBManager:
             cursor.execute("PRAGMA table_info(analysis_reports)")
             columns = {col[1] for col in cursor.fetchall()}
 
-            if 'analyst_reports_json' in columns:
-                cursor.execute("""
-                    SELECT * FROM analysis_reports
-                    WHERE template_id = ?
-                    ORDER BY created_at DESC
-                    LIMIT 1
-                """, (template_id,))
-                row = cursor.fetchone()
-                if row:
-                    result = dict(row)
-                    # 解析 analyst_reports_json 并添加到结果中
-                    if result.get('analyst_reports_json'):
-                        try:
-                            result['analyst_reports'] = json.loads(result['analyst_reports_json'])
-                        except:
-                            result['analyst_reports'] = {}
-                    return result
-            else:
-                # 旧版本数据库，返回原始数据
-                cursor.execute("""
-                    SELECT * FROM analysis_reports
-                    WHERE template_id = ?
-                    ORDER BY created_at DESC
-                    LIMIT 1
-                """, (template_id,))
-                row = cursor.fetchone()
-                return dict(row) if row else None
+            cursor.execute("""
+                SELECT * FROM analysis_reports
+                WHERE template_id = ?
+                ORDER BY created_at DESC
+                LIMIT 1
+            """, (template_id,))
+            row = cursor.fetchone()
+            if row:
+                result = dict(row)
+                # 解析 analyst_reports_json
+                if result.get('analyst_reports_json'):
+                    try:
+                        result['analyst_reports'] = json.loads(result['analyst_reports_json'])
+                    except:
+                        result['analyst_reports'] = {}
+                # 解析 formatted_market_data_json
+                if result.get('formatted_market_data_json'):
+                    try:
+                        result['formatted_market_data'] = json.loads(result['formatted_market_data_json'])
+                    except:
+                        result['formatted_market_data'] = None
+                return result
             return None
 
     def get_report_history(self, template_id: int, limit: int = 10) -> List[Dict[str, Any]]:

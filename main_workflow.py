@@ -113,7 +113,7 @@ class CSAnalystWorkflow:
         # 获取跨平台在售数量（供需分析用）
         buff_sell_num = self.fetch_with_cache(
             template_id=template_id,
-            category=cache_manager.CacheCategory.STATISTIC,  # 复用 STATISTIC 类别
+            category=cache_manager.CacheCategory.BUFF_SELL_NUM,
             fetch_func=lambda: self.client.fetch_chart_data(
                 template_id=template_id,
                 platform=1,
@@ -124,7 +124,7 @@ class CSAnalystWorkflow:
 
         yyyp_sell_num = self.fetch_with_cache(
             template_id=template_id,
-            category=cache_manager.CacheCategory.SUPPLY_DEMAND,  # 使用 SUPPLY_DEMAND 类别
+            category=cache_manager.CacheCategory.YYYP_SELL_NUM,
             fetch_func=lambda: self.client.fetch_chart_data(
                 template_id=template_id,
                 platform=2,
@@ -133,10 +133,33 @@ class CSAnalystWorkflow:
             )
         )
 
+        # 获取跨平台求购数量（供需分析用）
+        buff_buy_num = self.fetch_with_cache(
+            template_id=template_id,
+            category=cache_manager.CacheCategory.BUFF_BUY_NUM,
+            fetch_func=lambda: self.client.fetch_chart_data(
+                template_id=template_id,
+                platform=1,
+                key="buy_num",
+                period=30
+            )
+        )
+
+        yyyp_buy_num = self.fetch_with_cache(
+            template_id=template_id,
+            category=cache_manager.CacheCategory.YYYP_BUY_NUM,
+            fetch_func=lambda: self.client.fetch_chart_data(
+                template_id=template_id,
+                platform=2,
+                key="buy_num",
+                period=30
+            )
+        )
+
         # 获取 Steam 成交量（供需分析用）
         turnover_data = self.fetch_with_cache(
             template_id=template_id,
-            category=cache_manager.CacheCategory.CATEGORY,  # 复用 CATEGORY 类别
+            category=cache_manager.CacheCategory.TURNOVER,
             fetch_func=lambda: self.client.fetch_chart_data(
                 template_id=template_id,
                 platform=3,
@@ -170,7 +193,8 @@ class CSAnalystWorkflow:
         result["category"] = self.formatter.format_category_data(macro_data, item_type)
         result["supply_demand"] = self.formatter.format_supply_demand_data(
             statistic_data, buff_price, yyyp_price,
-            buff_sell_num, yyyp_sell_num, turnover_data
+            buff_sell_num, yyyp_sell_num, turnover_data,
+            buff_buy_num, yyyp_buy_num
         )
         result["lease"] = self.formatter.format_lease_data(lease_data)
 

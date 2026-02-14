@@ -23,5 +23,6 @@ CREATE TABLE IF NOT EXISTS analysis_reports (
     score INTEGER,
     verdict TEXT, -- '买入', '观望' 等
     full_markdown TEXT, -- 最终生成的完整报告
+    formatted_market_data_json TEXT, -- 格式化市场数据 (JSON)
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
