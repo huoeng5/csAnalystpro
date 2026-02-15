@@ -687,30 +687,24 @@ _dynamic_llm_model = None
 
 
 def reload_config():
-    """重新加载 config.py 文件"""
+    """重新加载配置文件"""
     global _dynamic_csqaq_token, _dynamic_llm_api_key, _dynamic_llm_base_url, _dynamic_llm_model
     import importlib
-    import sys
 
-    # 获取 api_server 模块
-    api_server_module = sys.modules.get('api_server')
-    if api_server_module:
-        # 重新加载 config 模块
-        config_module = importlib.import_module('config')
-        # 更新 api_server 中的 config 引用
-        importlib.reload(config_module)
+    # 重新加载 config 模块
+    importlib.reload(config)
 
-        # 更新全局变量
-        _dynamic_csqaq_token = config_module.CSQAQ_API_KEY
-        _dynamic_llm_api_key = config_module.LLM_API_KEY
-        _dynamic_llm_base_url = config_module.LLM_BASE_URL
-        _dynamic_llm_model = config_module.LLM_MODEL
+    # 更新全局变量
+    _dynamic_csqaq_token = config.CSQAQ_API_KEY
+    _dynamic_llm_api_key = config.LLM_API_KEY
+    _dynamic_llm_base_url = config.LLM_BASE_URL
+    _dynamic_llm_model = config.LLM_MODEL
 
-        print(f"[CONFIG] Config reloaded from file:")
-        print(f"  - CSQAQ_API_KEY: {'***' if _dynamic_csqaq_token and _dynamic_csqaq_token != 'your_api_key_here' else '未配置'}")
-        print(f"  - LLM_API_KEY: {'***' if _dynamic_llm_api_key and _dynamic_llm_api_key != 'your_llm_api_key_here' else '未配置'}")
-        print(f"  - LLM_BASE_URL: {_dynamic_llm_base_url}")
-        print(f"  - LLM_MODEL: {_dynamic_llm_model}")
+    print(f"[CONFIG] Config reloaded from config.ini:")
+    print(f"  - CSQAQ_API_KEY: {'***' if _dynamic_csqaq_token else '未配置'}")
+    print(f"  - LLM_API_KEY: {'***' if _dynamic_llm_api_key else '未配置'}")
+    print(f"  - LLM_BASE_URL: {_dynamic_llm_base_url}")
+    print(f"  - LLM_MODEL: {_dynamic_llm_model}")
 
 
 # 应用启动时重新加载配置
@@ -773,41 +767,15 @@ async def update_api_config(request: ConfigUpdateRequest):
         config.LLM_MODEL = request.ai_model
         print("[CONFIG] Updated LLM model")
 
-    # 持久化配置到 config.py 文件
+    # 持久化配置到 config.ini 文件
     try:
-        config_path = os.path.join(os.path.dirname(__file__), "config.py")
-        with open(config_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        # 更新配置值
-        if request.csqaq_token:
-            content = content.replace(
-                f'CSQAQ_API_KEY = "{config.CSQAQ_API_KEY}"',
-                f'CSQAQ_API_KEY = "{request.csqaq_token}"'
-            )
-        if request.ai_api_key:
-            # 直接使用正则表达式替换 LLM_API_KEY
-            import re
-            pattern = r'LLM_API_KEY = ".*?"'
-            replacement = f'LLM_API_KEY = "{request.ai_api_key}"'
-            content = re.sub(pattern, replacement, content)
-        if request.ai_base_url:
-            content = re.sub(
-                r'LLM_BASE_URL = ".*?"',
-                f'LLM_BASE_URL = "{request.ai_base_url}"',
-                content
-            )
-        if request.ai_model:
-            content = re.sub(
-                r'LLM_MODEL = ".*?"',
-                f'LLM_MODEL = "{request.ai_model}"',
-                content
-            )
-
-        with open(config_path, 'w', encoding='utf-8') as f:
-            f.write(content)
-
-        print("[CONFIG] Configuration saved to config.py")
+        config.save_config(
+            config.CSQAQ_API_KEY,
+            config.LLM_API_KEY,
+            config.LLM_BASE_URL,
+            config.LLM_MODEL
+        )
+        print("[CONFIG] Configuration saved to config.ini")
     except Exception as e:
         print(f"[CONFIG] Failed to save config to file: {e}")
 

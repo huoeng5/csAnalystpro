@@ -895,49 +895,15 @@ def render_sidebar():
             submitted = st.form_submit_button("💾 保存配置", use_container_width=True)
 
             if submitted:
-                # 更新配置
-                import re
                 try:
-                    config_path = "config.py"
-                    with open(config_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
+                    # 使用 config.save_config 保存到外部 config.ini
+                    config.save_config(csqaq_key, llm_key, llm_base_url, llm_model)
 
-                    # CSQAQ API Key - 始终更新
-                    new_csqaq = csqaq_key if csqaq_key else "your_csqaq_api_key_here"
-                    content = re.sub(
-                        r'CSQAQ_API_KEY = ".*?"',
-                        f'CSQAQ_API_KEY = "{new_csqaq}"',
-                        content
-                    )
-                    config.CSQAQ_API_KEY = new_csqaq
-
-                    # LLM API Key - 始终更新
-                    new_llm_key = llm_key if llm_key else "your_llm_api_key_here"
-                    content = re.sub(
-                        r'LLM_API_KEY = ".*?"',
-                        f'LLM_API_KEY = "{new_llm_key}"',
-                        content
-                    )
-                    config.LLM_API_KEY = new_llm_key
-
-                    # LLM Base URL - 始终更新
-                    content = re.sub(
-                        r'LLM_BASE_URL = ".*?"',
-                        f'LLM_BASE_URL = "{llm_base_url}"',
-                        content
-                    )
+                    # 更新当前运行时的配置
+                    config.CSQAQ_API_KEY = csqaq_key
+                    config.LLM_API_KEY = llm_key
                     config.LLM_BASE_URL = llm_base_url
-
-                    # LLM Model - 始终更新
-                    content = re.sub(
-                        r'LLM_MODEL = ".*?"',
-                        f'LLM_MODEL = "{llm_model}"',
-                        content
-                    )
                     config.LLM_MODEL = llm_model
-
-                    with open(config_path, 'w', encoding='utf-8') as f:
-                        f.write(content)
 
                     st.session_state.config_saved = True
                     st.rerun()
