@@ -1,0 +1,22 @@
+# CS-Analyst Pro 配置文件
+# 请复制此文件为 config.ini 并填写您的 API Key
+
+[API]
+# CSQAQ API Key (从 https://csqaq.com 获取)
+csqaq_api_key = YOUR_CSQAQ_API_KEY_HERE
+
+# CSQAQ API 基础 URL (一般不需要修改)
+csqaq_base_url = https://api.csqaq.com
+
+# LLM API Key (DeepSeek / OpenAI 等)
+llm_api_key = YOUR_LLM_API_KEY_HERE
+
+# LLM API 基础 URL
+# DeepSeek: https://api.deepseek.com
+# OpenAI: https://api.openai.com/v1
+llm_base_url = https://api.deepseek.com
+
+# LLM 模型名称
+# DeepSeek: deepseek-chat
+# OpenAI: gpt-4o
+llm_model = deepseek-chat
