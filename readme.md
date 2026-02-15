@@ -37,7 +37,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone https://github.com/your-username/cs-analyst-pro.git
+git clone https://github.com/huoeng5/csAnalystpro.git
 cd cs-analyst-pro
 ```
 
